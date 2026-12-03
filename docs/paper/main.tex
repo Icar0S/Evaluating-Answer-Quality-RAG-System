@@ -3,7 +3,12 @@
 %%  Retrieval-Augmented Assistants
 %%
 %%  Information and Software Technology -- VSI:EQUISA
-%%  Elsevier CAS double-column template (cas-dc), numeric references.
+%%  Elsevier CAS double-column template (cas-dc), citacoes autor-data, no
+%%  padrao do orientador: \citep -> (Fulano et al., 2024) no meio ou no fim
+%%  da frase; \citet -> Fulano et al. (2024) quando o autor e o sujeito.
+%%  O estilo publicado da IST e numerico; para voltar a ele, troque
+%%  [authoryear] por [numbers] no natbib e cas-model2-names por
+%%  elsarticle-num (o \citet vira "Fulano et al. [3]").
 %%
 %%  Convencoes de rascunho (remover antes da submissao):
 %%    \todo{...}  vermelho, negrito  -- conteudo que falta (numero, figura, decisao)
@@ -23,7 +28,8 @@
 %%  pacote e os campos TODO do refes.bib.
 %%  Limites IST: resumo estruturado <= 300 palavras; artigo <= 15.000 palavras
 %%  contando referencias, cada tabela ou figura contando 200. Hoje: 7 floats,
-%%  resumo com 298 palavras e cerca de 14.700 no total (folga de ~300).
+%%  resumo com 298 palavras e cerca de 14.850 no total, com as citacoes
+%%  contadas como saem no PDF (folga de ~150; no numerico seriam ~14.700).
 %% =====================================================================
 
 \documentclass[a4paper,fleqn]{cas-dc}
@@ -31,7 +37,7 @@
 % Se o frontmatter passar de uma pagina, troque pela linha abaixo.
 %\documentclass[a4paper,fleqn,longmktitle]{cas-dc}
 
-\usepackage[numbers]{natbib}
+\usepackage[authoryear]{natbib}
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
 \usepackage{tikz}
@@ -145,7 +151,8 @@ e supervisao, isso precisa aparecer com precisao no CRediT, e nao ser diluido.}
 Intelligent software assistants are now part of the daily practice of software
 engineering: engineers consult them to locate a rule in a specification,
 explain the behaviour of a framework or draft a test case. Most are built on
-retrieval-augmented generation (RAG)~\cite{lewis2020rag}: instead of answering
+retrieval-augmented generation, or
+RAG~\citep{lewis2020rag}: instead of answering
 from what the model memorised, the system retrieves passages from a controlled
 corpus and conditions the answer on them. The architecture promises grounding
 --- answers traceable to documents the organisation owns --- and an assistant
@@ -157,9 +164,9 @@ than the practice of testing them matured.
 Where testing exists, it has a recognisable shape: a suite pairs questions with
 reference answers, runs them against the system and derives a verdict by
 comparing each answer with its reference, sometimes reinforced by textual
-assertions or by a second model acting as judge~\cite{oliveira2026sast}. The
+assertions or by a second model acting as judge~\citep{oliveira2026sast}. The
 answer, however, is not where most failures originate. Of the seven failure
-points Barnett et al.~\cite{barnett2024seven} observed when engineering RAG
+points \citet{barnett2024seven} observed when engineering RAG
 systems, four concern the evidence rather than the text: content missing from
 the corpus, the relevant passage not retrieved, the passage retrieved but
 crowded out of the context, the passage present but not extracted. A suite that
@@ -168,13 +175,13 @@ narrowest aperture, and whether it detects what happens upstream has not, to our
 knowledge, been measured.
 
 For deterministic software, the standard instrument for asking whether a suite
-is adequate is mutation testing~\cite{demillo1978hints,jia2011analysis}: inject
+is adequate is mutation testing~\citep{demillo1978hints,jia2011analysis}: inject
 small faults, run the suite against each faulty version and measure how many are
 detected. Transposing it to a RAG assistant meets three obstacles. First,
 existing adaptations perturb the system prompt of a
-chatbot~\cite{braga2026mutation}, the prompt that generates unit
-tests~\cite{cabral2026prompt} or the prompt that triggers tool-calling
-agents~\cite{amorim2026trigger}; none perturbs the corpus, the chunking, the
+chatbot~\citep{braga2026mutation}, the prompt that generates unit
+tests~\citep{cabral2026prompt} or the prompt that triggers tool-calling
+agents~\citep{amorim2026trigger}; none perturbs the corpus, the chunking, the
 index or the retrieval parameters that distinguish a RAG system from a chatbot.
 Second, mutation score assumes that a failure is attributable to the injected
 fault, whereas a RAG assistant answers the same question differently across
@@ -189,7 +196,7 @@ faithfulness scored as fully faithful an answer that fabricated a figure about a
 topic absent from the retrieved context, because it checks contradiction rather
 than support (Section~\ref{sec:o3}). An adequacy score reported without naming
 its oracle is not interpretable, just as a repair-effectiveness score depends on
-the validator that judged the patches~\cite{bonfim2026evaluator}.
+the validator that judged the patches~\citep{bonfim2026evaluator}.
 
 This paper addresses the three obstacles in turn. We derive mutation operators
 for the whole pipeline from documented failure points and verify each with a
@@ -204,7 +211,7 @@ described. We ask which layers of the pipeline produce defects the suite fails t
 detect (RQ1), how much reported adequacy depends on the oracle applied to
 identical artefacts (RQ2), and what each level of rigour costs in wall-clock
 time, tokens, GPU-seconds and energy (RQ3). In earlier work we reported a test
-architecture for a deployed public-sector assistant~\cite{oliveira2026sast}
+architecture for a deployed public-sector assistant~\citep{oliveira2026sast}
 without assessing the adequacy of its suite; the present study asks that
 question, over a different and public system.
 
@@ -246,7 +253,7 @@ the threats to validity and Section~\ref{sec:conclusion} concludes.
 \subsection{Retrieval-augmented generation and its failure points}
 \label{sec:rag}
 
-Retrieval-augmented generation~\cite{lewis2020rag} separates what a system
+Retrieval-augmented generation~\citep{lewis2020rag} separates what a system
 knows from what its model memorised. A corpus is segmented into chunks, each
 chunk is embedded into a vector space, and at query time the chunks closest to
 the embedded question are placed in the prompt that conditions generation. The
@@ -254,7 +261,7 @@ pipeline thus has five stages --- ingestion, chunking, indexing, retrieval and
 generation --- and a defect introduced at any of them raises no error at any
 other.
 
-Barnett et al.~\cite{barnett2024seven} report seven failure points observed in
+\citet{barnett2024seven} report seven failure points observed in
 practice. Three arise before the model writes anything: the answer is absent
 from the corpus (FP1), the passage that contains it is not ranked highly enough
 to be retrieved (FP2), or it is retrieved but does not survive consolidation
@@ -266,17 +273,16 @@ its verdict from the generated text observes FP5 to FP7 directly, and FP1 to FP4
 only when they change the answer in a way the oracle notices --- and a retrieval
 fault often changes it subtly, by removing a qualifier or a figure. Industrial
 reports describe suites of exactly this
-shape~\cite{cavalcante2025bigdata,oliveira2026sast}.
+shape~\citep{cavalcante2025bigdata,oliveira2026sast}.
 
 \subsection{The oracle problem in LLM-based software}
 \label{sec:oracleproblem}
 
 Natural-language answers make the oracle problem acute: many formulations are
 equally valid, and the same input does not yield the same output twice, even at
-temperature zero with a fixed seed~\cite{atil2025nondeterminism}. A failing test
-is therefore not, by itself, evidence of a defect. Dobslaw et
-al.~\cite{dobslaw2026challenges} organise the challenges of testing LLM-based
-software into a faceted taxonomy, and surveys~\cite{wang2024testing} map the
+temperature zero with a fixed seed~\citep{atil2025nondeterminism}. A failing test
+is therefore not, by itself, evidence of a defect. \citet{dobslaw2026challenges} organise the challenges of testing LLM-based
+software into a faceted taxonomy, and surveys~\citep{wang2024testing} map the
 techniques brought to bear. The taxonomy treats the LLM-based system as the
 unit under test without sub-faceting the retrieval layer, so corpus version,
 chunk size, embedding model, top-$k$ and relevance floor do not appear as facets
@@ -290,15 +296,15 @@ Four families of oracle are used in practice. Cosine similarity between the
 embeddings of the answer and of a reference is the most common. Deterministic
 assertions over the text --- a required term, a regular expression, a citation
 marker --- are cheaper still, but cover only surface properties. Reference-free
-metric bundles such as RAGAS~\cite{es2024ragas} decompose the answer into claims
+metric bundles such as RAGAS~\citep{es2024ragas} decompose the answer into claims
 and check each against the retrieved context. A second model can act as a
-judge~\cite{zheng2023judging}, importing its own inconsistency and its
-preference for text produced by its own model family~\cite{panickssery2024llm}.
+judge~\citep{zheng2023judging}, importing its own inconsistency and its
+preference for text produced by its own model family~\citep{panickssery2024llm}.
 Each carries an assumption rarely stated. Similarity assumes that semantic
 equivalence is well approximated by proximity in embedding space, which
 adjacent evidence already doubts: LLM-based representations capture the
 surface regularities of code far better than its
-semantics~\cite{infsof2025codesemantics}. Faithfulness metrics assume that
+semantics~\citep{infsof2025codesemantics}. Faithfulness metrics assume that
 their notion of faithfulness --- claims that do not contradict the context, or
 claims inferable from it --- matches the tester's notion of correctness, and
 implementations differ on exactly that point.
@@ -309,19 +315,17 @@ implementations differ on exactly that point.
 Mutation testing asks whether a passing suite would notice if the system were
 wrong: faults are injected, the suite is run against each faulty version, and
 the proportion detected --- the mutation score --- estimates its fault-detection
-ability~\cite{demillo1978hints}. It assumes that a killed mutant was killed by
+ability~\citep{demillo1978hints}. It assumes that a killed mutant was killed by
 the injected fault, and that mutants no suite can kill are equivalent to the
-original and can be identified by comparing behaviours~\cite{jia2011analysis}.
+original and can be identified by comparing behaviours~\citep{jia2011analysis}.
 Neither assumption survives contact with a RAG assistant.
 
-Three recent studies transpose fault injection to LLM-based systems. Braga and
-Paiva~\cite{braga2026mutation} mutate the system prompt of an LLM-based chatbot
+Three recent studies transpose fault injection to LLM-based systems. \citet{braga2026mutation} mutate the system prompt of an LLM-based chatbot
 and find that a raw mutation score of 0.86 falls to 0.38 once only the kills
 attributable to the injected defect are counted; their system has no retrieval
-layer, and their campaign stops at the first killing case. Cabral et
-al.~\cite{cabral2026prompt} use mutation to assess LLM-generated unit tests,
+layer, and their campaign stops at the first killing case. \citet{cabral2026prompt} use mutation to assess LLM-generated unit tests,
 repeating each generation five times; the system under test is deterministic
-Java code, and only the generator is stochastic. Amorim~\cite{amorim2026trigger}
+Java code, and only the generator is stochastic. \Citet{amorim2026trigger}
 applies metamorphic relations to the prompt of tool-calling agents and
 introduces an identity relation whose sole purpose is to measure how much the
 agent varies under no transformation, so that this instability can be
@@ -334,24 +338,21 @@ evidence a fourth depends on.
 \label{sec:assistants}
 
 Assistants built on language models are studied as software artefacts in their
-own right. Within this journal, Muttillo et al.~\cite{muttillo2025modeling}
+own right. Within this journal, \citet{muttillo2025modeling}
 address the evaluation of intelligent modelling assistants, work on
 requirements engineering frames the correctness and trustworthiness of
-generated artefacts as the central concern~\cite{infsof2025reroadmap}, and LLMs
+generated artefacts as the central concern~\citep{infsof2025reroadmap}, and LLMs
 have been applied to testing artefacts such as the prioritisation of
-crowdsourced test reports~\cite{ling2025crowdsourced}. Three results sharpen how
-the verdict about such artefacts is reached. Bonfim and
-Teixeira~\cite{bonfim2026evaluator} hold 300 program-repair patches fixed, vary
+crowdsourced test reports~\citep{ling2025crowdsourced}. Three results sharpen how
+the verdict about such artefacts is reached. \citet{bonfim2026evaluator} hold 300 program-repair patches fixed, vary
 only the validator, and obtain a swing of about twenty percentage points in
-reported effectiveness. Lima et al.~\cite{lima2026limits} find that LLM-based
+reported effectiveness. \citet{lima2026limits} find that LLM-based
 test prioritisation does not outperform lightweight lexical baselines and treat
 cost as a first-class outcome, as does benchmark tooling for context
-provisioning~\cite{vasconcelos2026llmcontextbench}. Verg\'ilio et
-al.~\cite{vergilio2026rag} show that RAG gains measured on curated snippets do
-not transfer to repository scale. From industrial practice, Fran\c{c}a et
-al.~\cite{franca2026genai} report a RAG assistant identifying seven test
+provisioning~\citep{vasconcelos2026llmcontextbench}. \citet{vergilio2026rag} show that RAG gains measured on curated snippets do
+not transfer to repository scale. From industrial practice, \citet{franca2026genai} report a RAG assistant identifying seven test
 scenarios for a flow in which analysts identified forty-eight, and our own
-deployed assistant~\cite{oliveira2026sast} regressed because an updated
+deployed assistant~\citep{oliveira2026sast} regressed because an updated
 regulatory document remained indexed in its previous version: a corpus fault,
 invisible to error monitoring, detected only because the answers changed.
 
@@ -450,7 +451,7 @@ suite report evidence and fail only on unambiguous violations.
 The system under test is an open-source RAG assistant whose subject matter is
 the testing of LLM- and RAG-based systems. It is a public reference
 implementation of the test architecture we reported for a deployed
-public-sector assistant~\cite{oliveira2026sast}, whose corpus and dataset cannot
+public-sector assistant~\citep{oliveira2026sast}, whose corpus and dataset cannot
 be released; being public in its entirety, it makes the replication package
 executable rather than descriptive.
 
@@ -597,7 +598,7 @@ A RAG pipeline is assembled rather than written: its behaviour depends on which
 documents were ingested, how they were segmented, which model indexed them, how
 many chunks are retrieved and what the prompt instructs. Faults therefore enter
 as configuration and data, and the competent programmer
-hypothesis~\cite{demillo1978hints} has a direct analogue: a competent
+hypothesis~\citep{demillo1978hints} has a direct analogue: a competent
 integrator assembles a pipeline that is almost right, and the plausible faults
 are a document not reindexed, a chunk size left at its default, a top-$k$
 reduced for latency, an instruction dropped in a prompt rewrite. Every operator
@@ -606,7 +607,7 @@ code, which keeps the catalogue portable to any assistant that exposes the same
 parameters.
 
 Operators derived from intuition would beg the question this study asks, so each
-is derived from a documented failure point~\cite{barnett2024seven} and limited to
+is derived from a documented failure point~\citep{barnett2024seven} and limited to
 one defect at one stage, so that a kill can be attributed. Two similar operators
 are kept apart when a practitioner would repair them differently: C1 removes a
 document from the corpus (repair: obtain it again), whereas E2 leaves it in the
@@ -614,7 +615,7 @@ corpus and out of the index (repair: re-run ingestion). C2, which keeps a
 superseded version indexed, and E2 also replay an incident in a deployed
 assistant, where an updated regulatory document remained indexed in its previous
 version and the degradation surfaced only through a regression
-suite~\cite{oliveira2026sast}. One operator is not derived from a failure point:
+suite~\citep{oliveira2026sast}. One operator is not derived from a failure point:
 P4 raises the generation temperature from 0 to 0.8 to probe the study's own
 assumption. If the evaluable set does what it claims, P4 should surface as lost
 stability rather than as coherent kills.
@@ -628,8 +629,7 @@ implements it and the number of cases designed to kill it; each is applied and
 reverted independently.
 
 \begin{table*}[width=\textwidth,cols=6,pos=t]
-\caption{Catalogue of mutation operators. FP = failure point of Barnett et
-al.~\cite{barnett2024seven}; P4 probes the study's assumption about sampling
+\caption{Catalogue of mutation operators. FP = failure point of \citet{barnett2024seven}; P4 probes the study's assumption about sampling
 variance rather than a failure point. ``Cases'' is the number of test cases
 designed to be able to kill the operator (a case may target several).
 $\ddagger$ = replays an incident observed in a deployed assistant.}
@@ -737,9 +737,9 @@ shows (Section~\ref{sec:rq1}).
 \label{sec:equivalence}
 
 Mutation score is meaningful only if a killed mutant was killed by the injected
-fault and if mutants no suite could kill are identified~\cite{jia2011analysis}.
+fault and if mutants no suite could kill are identified~\citep{jia2011analysis}.
 Neither condition holds here. A RAG assistant answers the same question
-differently across runs~\cite{atil2025nondeterminism}, so a test may fail for
+differently across runs~\citep{atil2025nondeterminism}, so a test may fail for
 reasons unrelated to the mutation, and the comparison that would identify an
 equivalent mutant has no single witness, because the original is itself
 unstable. We address both by restricting every measurement to the cases on which
@@ -779,13 +779,13 @@ with $m$ \emph{killed} under $o$ when $\kr_o(m) > 0$. The coherent score
 $\MS^{\mathrm{coh}}_o$ counts only the mutants killed through a failure whose
 cause, classified as in Section~\ref{sec:coherence}, is one the operator was
 designed to produce; raw scores have been shown to overstate adequacy
-substantially once kills are inspected~\cite{braga2026mutation}. With one mutant
+substantially once kills are inspected~\citep{braga2026mutation}. With one mutant
 per operator, a mutation score per operator would be 0 or 1; the kill rate has a
 denominator and an interval, and it is what enters the comparison across
 layers.
 
 Eq.~\eqref{eq:evaluable} transposes the identity relation of metamorphic
-testing of agents~\cite{amorim2026trigger}: the unmutated baseline measures how
+testing of agents~\citep{amorim2026trigger}: the unmutated baseline measures how
 much the system varies under no transformation. Because $\Sset_o$ depends on the
 oracle --- a case may be stable under an assertion and unstable under a judge
 --- each oracle is scored on its own stable ground. Requiring a stable
@@ -848,7 +848,7 @@ calibrated below. The embedding model is fixed at the baseline's
 \code{nomic-embed-text} whatever the configuration under test, so that E1 does
 not change the instrument along with the system. O1 is the oracle of the
 answer-quality suites we have seen in practice, including
-our own~\cite{oliveira2026sast}.
+our own~\citep{oliveira2026sast}.
 
 \subsection{Calibrating the threshold}
 \label{sec:calibration}
@@ -943,9 +943,9 @@ accident, and neither announces itself.
 
 The third oracle gives the question, the reference and the generated answer to
 a second language model and asks for a structured
-verdict~\cite{zheng2023judging}. The judge, \code{gemma3:4b}, belongs to a
+verdict~\citep{zheng2023judging}. The judge, \code{gemma3:4b}, belongs to a
 different family from the generator, because evaluators favour text from their
-own family~\cite{panickssery2024llm}; each verdict is the majority of five
+own family~\citep{panickssery2024llm}; each verdict is the majority of five
 judgements at temperature 0 with seeds 1 to 5, which agreed on every pair of the
 pilot; and the output is constrained to a JSON schema with a verdict, a
 predominant cause from a fixed list and a two-sentence justification.
@@ -975,14 +975,14 @@ The conjunction is not equivalent to running the two oracles in parallel: a
 single violated assertion fails the case however high the similarity, so the
 semantic check cannot overrule an exact property the answer lacks. An earlier
 figure of ours depicted the two as parallel branches, which describes a
-different and weaker semantics~\cite{oliveira2026sast}. O5 is the primary oracle
+different and weaker semantics~\citep{oliveira2026sast}. O5 is the primary oracle
 of the registered analysis for RQ1.
 
 \subsection{A withdrawn oracle}
 \label{sec:o3}
 
 The protocol named a fifth oracle, O3: the reference-free metric bundle that has
-become the de facto standard for evaluating RAG systems~\cite{es2024ragas},
+become the de facto standard for evaluating RAG systems~\citep{es2024ragas},
 deployed as a project would deploy it as a gate --- faithfulness, answer
 relevancy and context precision, each computed by a local judge, all required to
 reach 0.7. The protocol named the reference implementation (\code{ragas}) and an
@@ -1017,7 +1017,7 @@ context that likewise does not mention its topic. Only one local judge passed
 our controls, however: \code{gemma3:4b} rated a correct reference answer as
 evasive, and the judge that passed, \code{qwen3:8b}, is the generator of the
 system under test. Using it would reintroduce the self-preference that the
-choice of O4's judge excludes~\cite{panickssery2024llm}, so O3 stays out of RQ2.
+choice of O4's judge excludes~\citep{panickssery2024llm}, so O3 stays out of RQ2.
 
 Two consequences follow. The blind spot belongs to one definition of
 faithfulness, not to metric bundles as such: a faithfulness score is evidence of
@@ -1035,7 +1035,7 @@ family passes the controls.
 The design was registered before execution --- operators, suite, oracles,
 thresholds, repetitions, metrics and statistical tests were fixed and versioned
 --- and Section~\ref{sec:pilot} lists every deviation. We follow the guidelines
-for case study research in software engineering~\cite{runeson2009guidelines},
+for case study research in software engineering~\citep{runeson2009guidelines},
 since the object is one system studied in depth.
 
 \subsection{Research questions}
@@ -1060,7 +1060,7 @@ retrieval layers rather than in the prompt, because a suite that judges the
 answer observes prompt defects directly and retrieval defects only through
 their effect on the answer. \textbf{H2}: the spread between oracles is of the
 order of the twenty points reported for program-repair
-validators~\cite{bonfim2026evaluator}, and disagreement concentrates in the
+validators~\citep{bonfim2026evaluator}, and disagreement concentrates in the
 abstention and traceability classes, whose correctness textual proximity
 captures least. \textbf{H3}: cost grows faster than detection across levels of
 rigour, because repetition is what discounts non-determinism and also what
@@ -1103,10 +1103,10 @@ Case order                      & shuffled per repetition & seed = repetition in
 \end{table*}
 
 \emph{Stop on kill is disabled.} Halting a mutant at its first failing case is
-economical and was adopted by prior work~\cite{braga2026mutation}, but observes
+economical and was adopted by prior work~\citep{braga2026mutation}, but observes
 only the first cause of death; RQ1 asks which cases detect which defect and RQ2
 compares oracles over identical pairs, so both need the full grid.
-\emph{Temperature zero does not buy determinism}~\cite{atil2025nondeterminism};
+\emph{Temperature zero does not buy determinism}~\citep{atil2025nondeterminism};
 it only avoids amplifying the variance, which is why
 Eq.~\eqref{eq:evaluable} remains necessary, and P4 raises it deliberately.
 
@@ -1139,7 +1139,7 @@ The $N_b$ baseline runs establish $\Sset_o$ and the flakiness per oracle
 case against every mutant; the kill rate of each operator
 (Eq.~\eqref{eq:killrate}) is reported with a Wilson 95\% interval and grouped by
 layer; layers are compared with Kruskal--Wallis, with $\eta^2$ as effect size,
-followed by Dunn's test with Holm correction~\cite{holm1979simple} at
+followed by Dunn's test with Holm correction~\citep{holm1979simple} at
 $\alpha = 0.05$; and every surviving mutant is inspected. Of the two quantities,
 the kill rate is the more informative: a mutation score counts how many mutants
 the suite noticed, a kill rate says by how much, and a mutant killed through a
@@ -1171,7 +1171,7 @@ The first author classifies every kill. With no second rater, inter-rater
 agreement is not available; a blind re-classification of 30\% of the kills,
 drawn at random at least seven days later with the earlier codes hidden, is
 reported as intra-rater Cohen's $\kappa$, the same limitation prior work
-reports~\cite{braga2026mutation}.
+reports~\citep{braga2026mutation}.
 \nota{Se o segundo autor classificar uma amostra independente, reportar tambem
 o kappa inter-avaliador; o protocolo preve ``dois classificadores''.}
 
@@ -1180,7 +1180,7 @@ o kappa inter-avaliador; o protocolo preve ``dois classificadores''.}
 
 The unit of analysis is the (mutant, case) pair evaluable under all four
 oracles, so that every oracle decides on the same artefacts. The global test is
-Cochran's $Q$~\cite{cochran1950comparison} over the paired binary verdicts,
+Cochran's $Q$~\citep{cochran1950comparison} over the paired binary verdicts,
 followed by pairwise McNemar tests with Holm correction; agreement is reported
 as Fleiss' $\kappa$ and pairwise Cohen's $\kappa$, and disagreement is broken
 down by case class. The headline measure is the spread of the mutation score
@@ -1426,7 +1426,7 @@ $p = 1.2 \times 10^{-12}$), with Fleiss' $\kappa = 0.681$: substantial agreement
 in the usual reading, and still a spread of \textbf{22.2 percentage points} in
 reported adequacy (Table~\ref{tab:oracles}), from 0.722 under similarity to
 0.944 under the assertions. The magnitude matches the twenty points reported for
-validators judging identical program-repair patches~\cite{bonfim2026evaluator},
+validators judging identical program-repair patches~\citep{bonfim2026evaluator},
 which suggests an effect of reference-based evaluation in general rather than of
 this pipeline.
 
@@ -1534,7 +1534,7 @@ out-of-corpus questions in a topically homogeneous corpus, and it excluded
 legitimate evidence as soon as the embedding model was replaced, a routine
 upgrade. A floor is a property of the pair (corpus, embedding model), and
 nothing warns when it stops being valid. Like the bias symptoms of training
-datasets~\cite{daloisio2025bias}, it stays invisible until an instrument is
+datasets~\citep{daloisio2025bias}, it stays invisible until an instrument is
 built to look for it, and it is cheap to measure once. In a corpus of one domain
 --- the regulations of one agency, the manuals of one product --- abstention has
 to be a property of generation, not of retrieval.
@@ -1542,7 +1542,7 @@ to be a property of generation, not of retrieval.
 \subsection{Implications for researchers}
 \label{sec:researchers}
 
-If, as the agreement with program repair~\cite{bonfim2026evaluator} suggests,
+If, as the agreement with program repair~\citep{bonfim2026evaluator} suggests,
 the oracle spread belongs to reference-based evaluation rather than to one
 pipeline, then comparisons across papers that use different oracles compare
 instruments as much as systems, and a quality score for a RAG system should name
@@ -1631,7 +1631,7 @@ the campaign that exhausted the generation budget. Because only the exhausted
 runs were retried, a mutant that provokes exhaustion is given a second chance to
 answer, so the procedure, if anything, biases against detecting it. The judge
 and the paraphraser belong to families other than the generator's, against
-self-preference~\cite{panickssery2024llm} and circularity, but they are the same
+self-preference~\citep{panickssery2024llm} and circularity, but they are the same
 model as each other, a residual risk we declare. The class of cases requiring
 abstention presupposes a baseline that abstains; where it does not, the operator
 that removes abstention cannot be observed, and the evaluable set excludes such
@@ -1671,7 +1671,7 @@ only through the state of the server's cache, which the shuffled order varies
 without randomising, so the measured instability is a lower bound on the
 instability a deployment would see across sessions. Multiple comparisons use
 Holm correction, fixed before collection. The scores are raw, and prior work
-found a substantial gap between raw and coherent scores~\cite{braga2026mutation},
+found a substantial gap between raw and coherent scores~\citep{braga2026mutation},
 so they should be read as upper bounds. The classification of causes is made by
 a single researcher, mitigated by the blind intra-rater re-classification; the
 absence of inter-rater agreement remains a limitation.
@@ -1698,7 +1698,7 @@ absent topic. And rigour is paid for in re-execution rather than judgement.
 
 Three directions follow. The first is replication in a deployed industrial
 assistant, where the corpus is normative and the questions come from users; our
-own prior system is the natural candidate~\cite{oliveira2026sast}. The second is
+own prior system is the natural candidate~\citep{oliveira2026sast}. The second is
 a corpus adequacy criterion to accompany the catalogue. The third is the oracle
 problem itself: if reference-based evaluation disagrees with itself by twenty
 points across instruments in two independent tasks, the open question is not
@@ -1752,7 +1752,7 @@ We thank CNPq for the productivity grant awarded to Ismayle S. Santos
 (312173/2025-3).
 
 % =====================================================================
-\bibliographystyle{elsarticle-num}
+\bibliographystyle{cas-model2-names}
 \bibliography{refes}
 
 \end{document}
