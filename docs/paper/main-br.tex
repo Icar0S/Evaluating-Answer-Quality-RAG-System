@@ -2,31 +2,44 @@
 
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage[brazil]{babel}
+\usepackage[english,brazil]{babel}
 \usepackage{times}
 \usepackage[a4paper,left=3cm,right=3cm,top=2.8cm,bottom=2.8cm]{geometry}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{tabularx}
 \usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
 \usepackage{url}
-\usepackage[numbers,sort&compress]{natbib}
+\usepackage[authoryear,round]{natbib}
 \usepackage[hidelinks]{hyperref}
+
+\newcommand{\todo}[1]{{\color{red}\bfseries [PENDENTE: #1]}}
 
 \newcommand{\Sset}{\mathcal{S}}
 \newcommand{\Cset}{\mathcal{C}}
+\newcommand{\Uset}{\mathcal{U}}
 \newcommand{\MS}{\mathrm{EM}}
 \newcommand{\taxa}{\mathrm{tx}}
 \newcommand{\aprova}{\textsc{aprova}}
 \newcommand{\reprova}{\textsc{reprova}}
 \newcommand{\code}[1]{\texttt{\small #1}}
 
-\title{Adequação de Suítes de Teste para Assistentes com Geração Aumentada por
-Recuperação: um Estudo Baseado em Mutação}
+\setlength{\emergencystretch}{1.5em}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.7}
+
+\title{Avaliação de Adequação Baseada em Mutação de Suítes de Teste para
+Assistentes com Geração Aumentada por Recuperação}
 
 \author{Ícaro S. de Oliveira\thanks{Universidade Estadual do Ceará (UECE),
-Fortaleza, CE, Brasil. \texttt{icaro.santos@aluno.uece.br}} \and
+Fortaleza, CE, Brasil.\protect\newline\texttt{icaro.santos@aluno.uece.br}} \and
 Ismayle S. Santos\thanks{Universidade Estadual do Ceará (UECE), Fortaleza, CE,
-Brasil. \texttt{ismayle.santos@uece.br}}}
+Brasil.\protect\newline\texttt{ismayle.santos@uece.br}}}
 
 \date{}
 
@@ -35,1329 +48,1738 @@ Brasil. \texttt{ismayle.santos@uece.br}}}
 \maketitle
 
 \begin{abstract}
-\noindent\textbf{Resumo.}
-Assistentes inteligentes baseados em geração aumentada por recuperação (RAG)
-chegaram à produção antes de existir prática consolidada para testá-los. As
-suítes escritas para esses sistemas emparelham perguntas com respostas de
-referência e julgam o texto gerado, enquanto os pontos de falha documentados de
-RAG se concentram nas camadas de dado e de recuperação, que antecedem a geração.
-Este artigo transpõe o teste de mutação para essas camadas. Derivamos 18
-operadores de mutação a partir de pontos de falha documentados, cobrindo corpus,
-segmentação, índice, recuperação e prompt, cada um com uma checagem executável
-de fidelidade; aplicamo-los a um assistente RAG de código aberto do domínio de
-engenharia de software, com uma suíte de 30 casos e quatro oráculos lendo o
-mesmo log de 3.000 invocações. A suíte mata 17 dos 18 mutantes, mas detecta o
-operador mediano por apenas 2,5 dos 20 casos avaliáveis, e as camadas não se
-separam. O mesmo log julgado por oráculos diferentes produz escores de mutação
-de 0,722 a 0,944 --- 22 pontos percentuais de oscilação --- e o oráculo mais
-barato é estritamente dominado: em 32 pares (mutante, caso) as assertivas
-determinísticas reprovam onde a similaridade de cosseno aprova, e em nenhum o
-inverso. A campanha custou 33,9 horas, 1,08 kWh e de 63 a 83 watts-hora por
-mutante morto, conforme o oráculo consultado.
+\noindent\textbf{Contexto.} Assistentes inteligentes de software construídos
+sobre geração aumentada por recuperação (RAG) chegaram à produção antes que
+amadurecessem práticas para testá-los. Suas suítes de teste costumam verificar
+a resposta gerada, enquanto a maior parte das falhas documentadas de RAG se
+origina antes, no corpus e na recuperação. Se essas suítes são adequadas ainda
+não foi medido.
+\textbf{Objetivos.} Determinar quais camadas de um pipeline RAG produzem
+defeitos que uma suíte de teste representativa não detecta, quanto a adequação
+relatada depende do oráculo usado e quanto custa cada nível de rigor.
+\textbf{Métodos.} Derivamos 18 operadores de mutação, cobrindo corpus,
+segmentação, indexação, recuperação e prompt, a partir de pontos de falha
+documentados de RAG, e verificamos cada um com uma sonda que falha no sistema
+não mutado e passa no mutante. Aplicamo-los a um assistente de código aberto
+para teste de software: uma suíte de 30 casos, 3.000 execuções de um modelo
+local e quatro oráculos julgando o mesmo log de execução. Os escores foram
+restritos aos casos que o sistema não mutado aprovou nas dez execuções de
+baseline, para separar os defeitos injetados do não determinismo.
+\textbf{Resultados.} A suíte matou 17 dos 18 mutantes (escore de mutação
+0,944), mas por margem estreita: o operador mediano foi detectado por 2,5 dos
+20 casos avaliáveis, e um defeito de documento desatualizado observado em
+produção, por apenas um. As camadas não diferiram significativamente. Entre
+oráculos julgando execuções idênticas, a adequação variou 22,2 pontos
+percentuais; a similaridade de cosseno com respostas de referência classificou
+condições invertidas e números alterados acima de paráfrases fiéis e foi
+estritamente dominada por assertivas determinísticas. Uma implementação de
+fidelidade (\emph{faithfulness}) amplamente usada considerou totalmente fiel
+uma resposta fabricada, porque verifica contradição, e não sustentação.
+Reexecutar o sistema, e não julgá-lo, dominou o custo, e o oráculo mais barato
+foi o mais caro por defeito detectado.
+\textbf{Conclusão.} A adequação de uma suíte de teste para RAG é mais bem
+descrita pela margem de detecção do que pelo escore de mutação, e nenhum número
+de adequação é interpretável sem que se nomeie o seu oráculo.
+
+\medskip
+\noindent\textbf{Palavras-chave:} teste de mutação; adequação de testes;
+oráculos de teste; geração aumentada por recuperação; assistentes inteligentes
+de software; engenharia de software empírica.
 \end{abstract}
 
-\noindent\textbf{Abstract.}
-Intelligent assistants built on retrieval-augmented generation reached
-production before a practice of testing them matured. This paper transposes
-mutation testing to the data and retrieval layers of a RAG pipeline with 18
-operators derived from documented failure points, each carrying an executable
-fidelity check, applied to an open-source software-engineering assistant with a
-30-case suite and four oracles reading the same log of 3,000 invocations. The
-suite kills 17 of the 18 mutants but detects the median operator through only
-2.5 of the 20 evaluable cases. The same log judged by different oracles yields
-mutation scores from 0.722 to 0.944, and the cheapest oracle is strictly
-dominated.
+\begin{otherlanguage}{english}
+\begin{abstract}
+\noindent\textbf{Context.} Intelligent software assistants built on
+retrieval-augmented generation (RAG) reached production before practices for
+testing them matured. Their test suites typically check the generated answer,
+whereas most documented RAG failures originate earlier, in the corpus and
+retrieval. Whether such suites are adequate has not been measured.
+\textbf{Objectives.} To determine which layers of a RAG pipeline produce
+defects that a representative test suite fails to detect, how much reported
+adequacy depends on the oracle used, and what each level of rigour costs.
+\textbf{Methods.} We derived 18 mutation operators spanning corpus, chunking,
+indexing, retrieval and prompt from documented RAG failure points, and verified
+each with a probe that fails on the unmutated system and passes on the mutant.
+We applied them to an open-source assistant for software testing: a 30-case
+suite, 3,000 executions of a local model, and four oracles judging the same
+execution log. Scores were restricted to cases the unmutated system passed in
+all ten baseline runs, to separate injected defects from non-determinism.
+\textbf{Results.} The suite killed 17 of 18 mutants (mutation score 0.944), but
+narrowly: the median operator was detected by 2.5 of 20 evaluable cases, and a
+stale-document defect observed in production by one. Layers did not differ
+significantly. Across oracles judging identical executions, adequacy varied by
+22.2 percentage points; cosine similarity against reference answers ranked
+inverted conditions and altered numbers above faithful paraphrases, and was
+strictly dominated by deterministic assertions. A widely used faithfulness
+implementation rated a fabricated answer fully faithful, because it checks
+contradiction rather than support. Re-executing the system, not judging it,
+dominated cost, and the cheapest oracle was the most expensive per detected
+defect.
+\textbf{Conclusion.} The adequacy of a RAG test suite is better described by
+detection margin than by mutation score, and no adequacy figure is
+interpretable without naming its oracle.
+
+\medskip
+\noindent\textbf{Keywords:} mutation testing; test adequacy; test oracles;
+retrieval-augmented generation; intelligent software assistants; empirical
+software engineering.
+\end{abstract}
+\end{otherlanguage}
 
 \section{Introdução}
+\label{sec:intro}
 
-Assistentes inteligentes deixaram o estágio de protótipo e entraram na prática
-diária da engenharia de software. Engenheiros os consultam para localizar uma
-regra em uma especificação, explicar o comportamento de um framework, redigir um
-caso de teste ou justificar uma decisão de projeto. A maior parte desses
-assistentes é construída sobre geração aumentada por recuperação
-(RAG)~\cite{lewis2020rag}: em vez de responder a partir do que o modelo
-memorizou no treinamento, o sistema recupera trechos de um corpus controlado e
-condiciona a resposta a eles. A arquitetura é atraente justamente porque promete
-ancoragem --- respostas rastreáveis a documentos que a organização possui e
-atualiza.
+Assistentes inteligentes de software já fazem parte da prática diária da
+engenharia de software: engenheiros os consultam para localizar uma regra em
+uma especificação, explicar o comportamento de um framework ou redigir um caso
+de teste. A maioria é construída sobre geração aumentada por recuperação, ou
+RAG~\citep{lewis2020rag}: em vez de responder a partir do que o modelo
+memorizou, o sistema recupera trechos de um corpus controlado e condiciona a
+resposta a eles. A arquitetura promete ancoragem --- respostas rastreáveis a
+documentos que pertencem à organização ---, e um assistente que responde a
+perguntas sobre um contrato de interface ou um procedimento de teste faz parte
+do processo de engenharia, de modo que uma resposta errada se propaga para os
+artefatos que os engenheiros produzem a partir dela. Ainda assim, esses sistemas
+chegaram à produção mais depressa do que amadureceu a prática de testá-los.
 
-Essa promessa carrega uma obrigação. Um assistente que responde sobre um
-contrato de interface, uma restrição regulatória ou um procedimento de teste faz
-parte do processo de engenharia, e uma resposta errada não para na tela: ela se
-propaga para os artefatos que o engenheiro produz a partir dela. Ainda assim,
-esses sistemas chegaram à produção mais rápido do que a prática de testá-los
-amadureceu.
+Onde há teste, ele tem uma forma reconhecível: uma suíte emparelha perguntas
+com respostas de referência, executa-as contra o sistema e deriva um veredito
+comparando cada resposta com a sua referência, às vezes reforçado por
+assertivas textuais ou por um segundo modelo atuando como
+juiz~\citep{oliveira2026sast}. A resposta, porém, não é onde a maior parte das
+falhas se origina. Dos sete pontos de falha que \citet{barnett2024seven} observaram ao construir sistemas RAG, quatro dizem
+respeito à evidência, e não ao texto: conteúdo ausente do corpus, o trecho
+relevante não recuperado, o trecho recuperado mas expulso do contexto, o trecho
+presente mas não extraído. Uma suíte que inspeciona apenas a resposta final
+observa um pipeline de cinco estágios pela sua abertura mais estreita, e se ela
+detecta o que acontece antes disso não foi, até onde sabemos, medido.
 
-Onde o teste existe, ele tem uma forma reconhecível. Uma suíte emparelha
-perguntas com respostas de referência, executa-as contra o sistema implantado e
-deriva um veredito comparando cada resposta gerada à sua referência, às vezes
-reforçada por assertivas textuais ou por um segundo modelo atuando como juiz. É
-a forma relatada em experiências industriais com assistentes implantados,
-inclusive a nossa~\cite{oliveira2026sast}, e é a forma que um praticante adota
-naturalmente, porque a resposta é o que o usuário vê.
+Para software determinístico, o instrumento padrão para perguntar se uma suíte
+é adequada é o teste de mutação~\citep{demillo1978hints,jia2011analysis}:
+injetar pequenos defeitos, executar a suíte contra cada versão defeituosa e
+medir quantos são detectados. Transpô-lo para um assistente RAG esbarra em três
+obstáculos. Primeiro, as adaptações existentes perturbam o prompt de sistema de
+um chatbot~\citep{braga2026mutation}, o prompt que gera testes de
+unidade~\citep{cabral2026prompt} ou o prompt que aciona agentes com chamada de
+ferramentas~\citep{amorim2026trigger}; nenhuma perturba o corpus, a segmentação,
+o índice ou os parâmetros de recuperação que distinguem um sistema RAG de um
+chatbot. Segundo, o escore de mutação supõe que uma falha é atribuível ao
+defeito injetado, enquanto um assistente RAG responde à mesma pergunta de modos
+diferentes entre execuções, e a via clássica para identificar mutantes
+equivalentes --- comparar o comportamento do mutante com o do original --- não
+está disponível, porque o próprio original é instável. Terceiro, o veredito que
+decide uma morte vem de um oráculo, e oráculos para respostas em linguagem
+natural discordam. Ao calibrar o mais barato e mais difundido deles, a
+similaridade de cosseno com uma referência, constatamos que, no nosso corpus,
+nenhum limiar separa uma paráfrase correta de um erro factual injetado
+(Seção~\ref{sec:calibration}); e uma implementação amplamente usada de
+fidelidade considerou totalmente fiel uma resposta que inventava um número
+sobre um tópico ausente do contexto recuperado, porque verifica contradição, e
+não sustentação (Seção~\ref{sec:o3}). Um escore de adequação relatado sem nomear
+o seu oráculo não é interpretável, assim como um escore de efetividade de reparo
+depende do validador que julgou os patches~\citep{bonfim2026evaluator}.
 
-A dificuldade é que a resposta não é onde a maioria das falhas se origina.
-\citet{barnett2024seven} catalogam sete pontos de falha observados ao construir
-sistemas RAG, e quatro deles ocorrem antes de um único token ser gerado:
-conteúdo ausente do corpus, trecho relevante nunca recuperado, trecho recuperado
-mas expulso da janela de contexto, trecho presente mas não extraído. Uma suíte
-que inspeciona apenas a resposta final observa um pipeline de cinco estágios
-pela sua abertura mais estreita.
+Este artigo enfrenta os três obstáculos, um de cada vez. Derivamos operadores
+de mutação para todo o pipeline a partir de pontos de falha documentados e
+verificamos cada um com uma sonda que falha no sistema não mutado e passa no
+mutante; restringimos toda medição aos casos que o sistema não mutado aprova de
+forma estável ao longo de execuções repetidas; e julgamos um mesmo log de
+execução com quatro oráculos de naturezas diferentes, relatando a adequação por
+oráculo. O sistema sob teste é um assistente RAG de código aberto cujo próprio
+domínio é o teste de sistemas baseados em LLM e em RAG --- um assistente do
+ciclo de vida da engenharia de software, público por inteiro, corpus incluído,
+de modo que o estudo possa ser replicado, e não apenas descrito. Perguntamos
+quais camadas do pipeline produzem defeitos que a suíte não detecta (QP1),
+quanto a adequação relatada depende do oráculo aplicado a artefatos idênticos
+(QP2) e quanto custa cada nível de rigor em tempo de parede, tokens,
+GPU-segundos e energia (QP3). Em trabalho anterior, relatamos uma arquitetura
+de teste para um assistente do setor público em
+produção~\citep{oliveira2026sast} sem avaliar a adequação da sua suíte; o
+presente estudo faz essa pergunta, sobre um sistema diferente e público.
 
-Perguntar o que essa suíte deixa de ver é perguntar se ela é \emph{adequada}.
-Para software determinístico o instrumento padrão é o teste de
-mutação~\cite{demillo1978hints,jia2011analysis}: injetam-se defeitos pequenos no
-sistema, executa-se a suíte contra cada versão defeituosa e mede-se quantos são
-detectados. Transpor esse instrumento para um assistente RAG encontra dois
-obstáculos.
+As contribuições são:
+\begin{enumerate}
+\item[(1)] um catálogo de \textbf{18 operadores de mutação para pipelines RAG},
+  cobrindo corpus, segmentação, indexação, recuperação e prompt, cada um
+  derivado de um ponto de falha documentado e acompanhado de uma checagem
+  executável de fidelidade (Seção~\ref{sec:operators});
+\item[(2)] um \textbf{protocolo de adequação sob não determinismo}, que
+  restringe todo denominador aos casos que o baseline não mutado aprova de forma
+  estável e relata a margem de detecção ao lado do escore de mutação
+  (Seção~\ref{sec:equivalence});
+\item[(3)] uma \textbf{quantificação do viés de oráculo}: quatro oráculos
+  aplicados a artefatos idênticos, com dois dos vieses estabelecidos antes da
+  campanha (Seções~\ref{sec:oracles} e~\ref{sec:rq2});
+\item[(4)] uma \textbf{caracterização de custo} em tempo de parede, tokens,
+  GPU-segundos e energia medida, normalizada pelos mutantes que cada oráculo
+  mata (Seção~\ref{sec:rq3});
+\item[(5)] um \textbf{pacote de replicação} que roda em hardware de consumo com
+  modelos de pesos abertos: o sistema, o manifesto do corpus, a suíte, os
+  operadores, o log bruto de execução e os scripts de análise.
+\end{enumerate}
 
-O primeiro é que as adaptações existentes não alcançam a camada onde as falhas
-estão. \citet{braga2026mutation} aplicam operadores de mutação ao prompt de
-sistema de um chatbot baseado em LLM; \citet{cabral2026prompt} usam mutação para
-avaliar testes unitários gerados por LLMs sob cinco estratégias de prompt;
-\citet{amorim2026trigger} aplicam relações metamórficas ao prompt que dispara
-agentes com chamada de ferramentas. Cada um perturba a instrução dada ao modelo
-ou o código que o modelo escreve. Nenhum perturba o corpus, a estratégia de
-segmentação, o índice ou os parâmetros de recuperação --- isto é, nenhum
-perturba o pipeline de recuperação que distingue um sistema RAG de um chatbot.
-
-O segundo obstáculo é que o escore de mutação repousa sobre uma suposição que
-RAG viola. Diz-se que um mutante foi morto quando a suíte falha sobre ele, e o
-escore só tem significado se a falha for atribuível ao defeito injetado. Um
-assistente RAG devolve respostas diferentes para a mesma pergunta em execuções
-distintas, de modo que um teste pode falhar por razões que nada têm a ver com a
-mutação. O remédio clássico --- identificar mutantes equivalentes verificando se
-o mutante se comporta exatamente como o original --- não está disponível aqui,
-porque o original é ele próprio instável~\cite{atil2025nondeterminism}.
-
-Um terceiro obstáculo apareceu enquanto construíamos os instrumentos deste
-estudo, e ele muda o que um escore de adequação pode significar. O veredito que
-decide se um mutante foi morto é produzido por um oráculo, e oráculos para
-respostas em linguagem natural discordam entre si. Ao calibrar o mais barato e
-mais difundido deles --- similaridade de cosseno entre a resposta gerada e sua
-referência --- encontramos que, no nosso corpus, \emph{nenhum} limiar separa uma
-paráfrase correta de um erro factual injetado (AUC $= 0{,}485$, abaixo do
-acaso). O efeito não é ruído, é inversão: uma sentença com o sentido invertido
-pontuou 0,9912 contra a referência, enquanto uma paráfrase fiel da mesma
-referência pontuou 0,9907 e uma versão diferindo em um único valor numérico
-pontuou 0,9184. A razão é estrutural: o erro injetado é a referência com um
-token trocado, textualmente quase idêntica, ao passo que a paráfrase é uma
-reescrita honesta.
-
-Isso não é um problema incidental de medição. Significa que um escore de
-adequação relatado sem nomear o oráculo que o produziu não é interpretável, do
-mesmo modo que um escore de eficácia de reparo depende do validador que julgou
-os \emph{patches}~\cite{bonfim2026evaluator}. Este estudo, portanto, relata
-adequação por oráculo, e não como número único.
-
-O sistema sob teste é um assistente RAG de código aberto cujo próprio domínio é
-o teste de sistemas baseados em LLM e RAG. A escolha é deliberada: ele pertence
-ao ciclo de vida da engenharia de software e é público na íntegra, corpus
-incluído, de modo que o estudo possa ser replicado em vez de apenas descrito.
-Fazemos três perguntas: quais camadas do pipeline produzem defeitos que a suíte
-deixa de detectar (QP1), quanto a adequação relatada depende do oráculo aplicado
-a artefatos idênticos (QP2) e quanto custa cada nível de rigor, em tempo de
-parede, tokens, GPU-segundo e energia (QP3).
-
-As contribuições são: (i) um catálogo de 18 operadores de mutação para pipelines
-RAG, cada um derivado de um ponto de falha documentado e acompanhado de uma
-checagem executável que falha no sistema não-mutado e passa no mutante; (ii) um
-protocolo de adequação sob não-determinismo que separa o efeito do defeito
-injetado da instabilidade intrínseca do sistema, restringindo todo denominador
-aos casos estáveis no baseline; (iii) uma quantificação do viés de oráculo, com
-adequação relatada por oráculo e duas das distorções estabelecidas antes da
-campanha; (iv) uma caracterização de custo por nível de rigor, normalizada por
-mutante morto; e (v) um pacote de replicação que roda em hardware de consumo com
-modelos de pesos abertos.
+A Seção~\ref{sec:background} revisa os trabalhos relacionados e enuncia a
+lacuna. A Seção~\ref{sec:context} descreve o sistema, o seu corpus e a suíte; a
+Seção~\ref{sec:operators}, os operadores e o tratamento da equivalência; a
+Seção~\ref{sec:oracles}, os oráculos; e a Seção~\ref{sec:design}, o desenho do
+estudo. A Seção~\ref{sec:results} relata os resultados, a
+Seção~\ref{sec:discussion} os discute, a Seção~\ref{sec:threats} examina as
+ameaças à validade e a Seção~\ref{sec:conclusion} conclui.
 
 \section{Fundamentação e Trabalhos Relacionados}
-\label{sec:fundamentacao}
+\label{sec:background}
 
 \subsection{Geração aumentada por recuperação e seus pontos de falha}
+\label{sec:rag}
 
-A geração aumentada por recuperação~\cite{lewis2020rag} separa o que um sistema
-sabe do que seu modelo memorizou. Um corpus de documentos é segmentado em
-trechos, cada trecho é projetado em um espaço vetorial e, no momento da
-consulta, os trechos mais próximos da pergunta são colocados no prompt que
-condiciona a geração. O pipeline tem, portanto, cinco estágios distinguíveis ---
-ingestão do corpus, segmentação, indexação, recuperação e geração --- e um
-defeito pode ser introduzido em qualquer um deles sem produzir erro em nenhum
-outro.
+A geração aumentada por recuperação~\citep{lewis2020rag} separa o que um sistema
+sabe do que o seu modelo memorizou. Um corpus é segmentado em trechos, cada
+trecho é projetado em um espaço vetorial por um modelo de embeddings e, no
+momento da consulta, os trechos mais próximos da pergunta projetada são
+colocados no prompt que condiciona a geração. O pipeline tem, portanto, cinco
+estágios --- ingestão, segmentação, indexação, recuperação e geração --- e um
+defeito introduzido em qualquer um deles não levanta erro em nenhum outro.
 
-\citet{barnett2024seven} relatam sete pontos de falha observados na construção
-de sistemas RAG. Quatro surgem antes de o modelo escrever qualquer coisa: a
-resposta está simplesmente ausente do corpus (FP1); o trecho que a contém existe
-mas não é ranqueado alto o bastante para ser recuperado (FP2); é recuperado mas
-não sobrevive à consolidação na janela de contexto (FP3); ou chega ao contexto e
-não é extraído dele (FP4). Os três restantes dizem respeito ao texto gerado:
-formato errado (FP5), nível de especificidade inadequado (FP6) e resposta
-incompleta (FP7).
-
-Essa distribuição tem uma consequência prática que motiva este estudo. Uma suíte
-para assistente RAG costuma ser escrita como um conjunto de perguntas
-emparelhadas com respostas de referência, e seu veredito é derivado do texto
-gerado. Tal suíte observa FP5 a FP7 diretamente, porque são propriedades desse
-texto. Observa FP1 a FP4 apenas quando eles por acaso mudam a resposta de um
-jeito que o oráculo nota --- e uma falha de recuperação muda a resposta
-sutilmente, removendo um qualificador ou um número, em vez de visivelmente.
-Relatos industriais de teste de sistemas intensivos em dados descrevem suítes
-exatamente com essa forma~\cite{cavalcante2025bigdata,oliveira2026sast}, o que
-sugere que a assimetria não é artefato de um projeto.
-
-A qualidade de sistemas intensivos em dados tem sido estudada de forma
-sistemática na comunidade brasileira~\cite{oliveira2024bigdata}, e o padrão que
-essa literatura descreve --- defeitos que nascem no dado e só aparecem no
-comportamento --- é o mesmo que a transposição do teste de mutação para RAG
-precisa capturar.
+\citet{barnett2024seven} relatam sete pontos de falha observados
+na prática. Três surgem antes que o modelo escreva qualquer coisa: a resposta
+está ausente do corpus (FP1), o trecho que a contém não é classificado alto o
+bastante para ser recuperado (FP2), ou é recuperado mas não sobrevive à
+consolidação na janela de contexto (FP3). Um quarto surge durante a geração,
+mas ainda diz respeito à evidência: o trecho chega ao contexto e a resposta não
+é extraída dele (FP4). Os outros três dizem respeito ao texto: formato errado
+(FP5), nível de especificidade errado (FP6) e incompletude (FP7). Uma suíte que
+deriva o seu veredito do texto gerado observa FP5 a FP7 diretamente, e FP1 a
+FP4 apenas quando alteram a resposta de um modo que o oráculo percebe --- e um
+defeito de recuperação muitas vezes a altera sutilmente, removendo uma ressalva
+ou um número. Relatos industriais descrevem suítes exatamente com essa
+forma~\citep{cavalcante2025bigdata,oliveira2026sast}.
 
 \subsection{O problema do oráculo em software baseado em LLM}
+\label{sec:oracleproblem}
 
-Decidir se uma saída está correta é o problema do oráculo, e respostas em
-linguagem natural o tornam agudo: não há uma única cadeia de caracteres correta,
-muitas formulações são igualmente válidas e a mesma entrada não produz a mesma
-saída duas vezes. Esse último ponto vale inclusive sob configurações
-nominalmente determinísticas: \citet{atil2025nondeterminism} mostram que
-temperatura zero e semente fixa não eliminam variação entre execuções, o que
-significa que um teste que falha não é, por si só, evidência de defeito.
+Respostas em linguagem natural tornam agudo o problema do oráculo: muitas
+formulações são igualmente válidas, e a mesma entrada não produz a mesma saída
+duas vezes, mesmo com temperatura zero e semente
+fixa~\citep{atil2025nondeterminism}. Um teste que reprova não é, portanto, por
+si só, evidência de defeito. \citet{dobslaw2026challenges}
+organizam os desafios de testar software baseado em LLM em uma taxonomia
+facetada, e levantamentos~\citep{wang2024testing} mapeiam as técnicas
+empregadas. A taxonomia trata o sistema baseado em LLM como a unidade sob teste,
+sem subdividir a camada de recuperação em facetas, de modo que versão do
+corpus, tamanho do trecho, modelo de embeddings, top-$k$ e piso de relevância
+não aparecem como facetas a controlar; e ela não trata do custo de testar,
+embora a repetição, única resposta disponível ao não determinismo, seja
+justamente o que custa.
 
-\citet{dobslaw2026challenges} organizam os desafios de testar software baseado
-em LLM em uma taxonomia facetada, e levantamentos da área~\cite{wang2024testing}
-mapeiam as técnicas empregadas. Duas lacunas dessa literatura afetam diretamente
-este estudo. A primeira é de granularidade: a taxonomia trata o sistema baseado
-em LLM como a unidade sob teste, sem subdividir a camada de recuperação, de modo
-que as dimensões que um praticante de RAG de fato configura --- versão do
-corpus, tamanho do trecho, modelo de projeção, top-$k$, piso de relevância ---
-não aparecem como facetas a controlar. A segunda é de custo: enumera-se o que
-pode ser testado e como, mas não o que o teste custa em tempo, dinheiro ou
-energia, embora a execução repetida seja a única resposta disponível ao
-não-determinismo e repetição seja precisamente o que custa.
-
-Na prática, quatro famílias de oráculo são usadas. A similaridade de cosseno
-entre a projeção da resposta e a de uma resposta de referência é a mais barata e
-a mais comum. Assertivas determinísticas sobre o texto da resposta --- presença
-ou ausência de um termo, uma expressão regular, um marcador de citação --- são
-ainda mais baratas, mas cobrem apenas o que pode ser enunciado como propriedade
-de superfície. Pacotes de métricas sem referência, como o
-RAGAS~\cite{es2024ragas}, decompõem a resposta em afirmações e checam cada uma
-contra o contexto recuperado. Por fim, um segundo modelo pode atuar como
-juiz~\cite{zheng2023judging}, ao custo de importar a inconsistência desse modelo
-e sua preferência documentada por texto produzido por modelos da própria
-família~\cite{panickssery2024llm}.
-
-Cada uma dessas famílias carrega suposições raramente declaradas. O oráculo de
-similaridade supõe que equivalência semântica é bem aproximada por proximidade
-no espaço de projeção, suposição que evidência adjacente já coloca em dúvida:
-representações baseadas em LLM capturam regularidades de superfície de código
-muito melhor do que capturam sua semântica~\cite{infsof2025codesemantics}. Os
-pacotes de métricas supõem que sua noção de fidelidade coincide com a noção de
-correção que o testador tem em mente. A Seção~\ref{sec:oraculos} relata o que
-acontece quando essas suposições são examinadas em vez de herdadas.
+Quatro famílias de oráculo são usadas na prática. A similaridade de cosseno
+entre os embeddings da resposta e de uma referência é a mais comum. Assertivas
+determinísticas sobre o texto --- um termo obrigatório, uma expressão regular,
+um marcador de citação --- são ainda mais baratas, mas cobrem apenas
+propriedades de superfície. Conjuntos de métricas sem referência, como o
+RAGAS~\citep{es2024ragas}, decompõem a resposta em afirmações e verificam cada
+uma contra o contexto recuperado. Um segundo modelo pode atuar como
+juiz~\citep{zheng2023judging}, importando a sua própria inconsistência e a sua
+preferência por textos produzidos pela própria família de
+modelos~\citep{panickssery2024llm}. Cada um carrega uma premissa raramente
+enunciada. A similaridade supõe que a equivalência semântica é bem aproximada
+pela proximidade no espaço de embeddings, o que evidências vizinhas já põem em
+dúvida: representações baseadas em LLM capturam as regularidades de superfície
+do código muito melhor do que a sua semântica~\citep{infsof2025codesemantics}.
+As métricas de fidelidade supõem que a sua noção de fidelidade --- afirmações
+que não contradizem o contexto, ou afirmações inferíveis dele --- coincide com
+a noção de correção de quem testa, e as implementações divergem exatamente
+nesse ponto.
 
 \subsection{Teste de mutação para sistemas baseados em LLM}
+\label{sec:mutation}
 
-O teste de mutação responde a uma pergunta que a cobertura não responde: dada
-uma suíte que passa, ela notaria se o sistema estivesse errado? Defeitos pequenos
-são injetados, a suíte é executada contra cada versão defeituosa e a proporção
-detectada --- o escore de mutação --- estima a capacidade de detecção da
-suíte~\cite{demillo1978hints}. A técnica repousa sobre duas
-suposições~\cite{jia2011analysis}: que um mutante morto foi morto pelo defeito
-injetado e que mutantes que nenhuma suíte consegue matar são equivalentes ao
-original e podem ser identificados comparando comportamentos. Ambas são estáveis
-em software determinístico e nenhuma sobrevive ao contato com um assistente RAG.
+O teste de mutação pergunta se uma suíte que passa perceberia caso o sistema
+estivesse errado: defeitos são injetados, a suíte é executada contra cada
+versão defeituosa e a proporção detectada --- o escore de mutação --- estima a
+sua capacidade de detectar defeitos~\citep{demillo1978hints}. Ele supõe que um
+mutante morto foi morto pelo defeito injetado, e que os mutantes que nenhuma
+suíte consegue matar são equivalentes ao original e podem ser identificados
+comparando comportamentos~\citep{jia2011analysis}. Nenhuma das duas premissas
+sobrevive ao contato com um assistente RAG.
 
-Três estudos recentes transpõem injeção de defeitos para sistemas baseados em
-LLM e, juntos, delimitam o que falta. \citet{braga2026mutation} aplicam
-operadores ao prompt de sistema de um chatbot e relatam a consequência de a
-primeira suposição falhar: um escore bruto de 0,86 cai para 0,38 quando cada
-morte é inspecionada e apenas as atribuíveis ao defeito injetado são contadas. O
-sistema sob teste deles não tem camada de recuperação, e a campanha para no
-primeiro caso que mata, o que oculta as demais causas de morte.
-\citet{cabral2026prompt} usam mutação para avaliar testes unitários gerados por
-LLMs sob cinco estratégias de prompt, repetindo cada geração cinco vezes para
-absorver não-determinismo e diagnosticando sobreviventes para derivar
-recomendações; ali, porém, o sistema sob teste é código Java determinístico e
-apenas o gerador de testes é estocástico. \citet{amorim2026trigger} tomam outro
-caminho para o mesmo obstáculo: em vez de injetar defeitos, aplicam relações
-metamórficas ao prompt de agentes com chamada de ferramentas e introduzem uma
-relação identidade cujo único propósito é medir quanto o agente varia sem
-transformação alguma, para que essa instabilidade intrínseca possa ser
-descontada antes de qualquer violação ser atribuída a uma transformação.
+Três estudos recentes transpõem a injeção de defeitos para sistemas baseados em
+LLM. \citet{braga2026mutation} mutam o prompt de sistema de um
+chatbot baseado em LLM e constatam que um escore de mutação bruto de 0,86 cai
+para 0,38 quando só se contam as mortes atribuíveis ao defeito injetado; o
+sistema deles não tem camada de recuperação, e a campanha para no primeiro caso
+que mata. \citet{cabral2026prompt} usam mutação para avaliar
+testes de unidade gerados por LLM, repetindo cada geração cinco vezes; o
+sistema sob teste é código Java determinístico, e apenas o gerador é
+estocástico. \Citet{amorim2026trigger} aplica relações metamórficas ao
+prompt de agentes com chamada de ferramentas e introduz uma relação identidade
+cujo único propósito é medir quanto o agente varia sem transformação alguma, de
+modo que essa instabilidade possa ser descontada antes de se atribuir uma
+violação a uma transformação. Os três perturbam o prompt ou o código; nenhum
+perturba os estágios que antecedem a geração, onde surgem três dos sete pontos
+de falha e de onde vem a evidência de que um quarto depende.
 
-Os três convergem para o prompt e para o código. Nenhum perturba o corpus, a
-segmentação, o índice ou os parâmetros de recuperação --- isto é, nenhum perturba
-os estágios onde quatro dos sete pontos de falha documentados se localizam.
+\subsection{Avaliação de assistentes inteligentes de software}
+\label{sec:assistants}
 
-\subsection{Avaliação de assistentes inteligentes}
+Assistentes construídos sobre modelos de linguagem são estudados como artefatos
+de software por direito próprio. Na \emph{Information and Software
+Technology}, \citet{muttillo2025modeling} tratam da avaliação de
+assistentes inteligentes de modelagem, trabalhos em engenharia de requisitos
+colocam a correção e a confiabilidade dos artefatos gerados como preocupação
+central~\citep{infsof2025reroadmap}, e LLMs têm sido aplicados a artefatos de
+teste, como a priorização de relatórios de teste
+colaborativos~\citep{ling2025crowdsourced}. Três resultados tornam mais preciso
+como se chega ao veredito sobre esses artefatos. \citet{bonfim2026evaluator} mantêm fixos 300 patches de reparo de
+programas, variam apenas o validador e obtêm uma oscilação de cerca de vinte
+pontos percentuais na efetividade relatada. \citet{lima2026limits}
+constatam que a priorização de testes baseada em LLM não supera baselines
+léxicos leves e tratam o custo como resultado de primeira classe, assim como
+uma ferramenta de benchmark para provisionamento de
+contexto~\citep{vasconcelos2026llmcontextbench}. \citet{vergilio2026rag} mostram que ganhos de RAG medidos sobre trechos
+curados não se transferem para a escala de repositório. Da prática industrial,
+\citet{franca2026genai} relatam um assistente RAG que identificou
+sete cenários de teste para um fluxo em que analistas identificaram quarenta e
+oito, e o nosso próprio assistente em produção~\citep{oliveira2026sast} regrediu
+porque um documento normativo atualizado permaneceu indexado na versão
+anterior: um defeito de corpus, invisível ao monitoramento de erros, detectado
+apenas porque as respostas mudaram.
 
-Assistentes construídos sobre modelos de linguagem passaram a ser estudados como
-artefatos de software por direito próprio~\cite{muttillo2025modeling}, e o
-trabalho sobre engenharia de requisitos com LLMs coloca correção e
-confiabilidade dos artefatos gerados como preocupação
-central~\cite{infsof2025reroadmap}. O que essa linha estabelece é o objeto; o
-que ela deixa em aberto é como o veredito sobre esse objeto é alcançado.
+\subsection{Lacuna tratada por este estudo}
+\label{sec:gap}
 
-Três resultados afiam a pergunta. \citet{bonfim2026evaluator} mantêm os
-artefatos fixos --- os mesmos 300 \emph{patches} de reparo de programa --- e
-variam apenas o validador, obtendo oscilação de cerca de vinte pontos
-percentuais na eficácia relatada; a qualidade relatada de um sistema é,
-portanto, em parte propriedade do instrumento que a mediu. \citet{lima2026limits}
-relatam um resultado delimitador em que priorização de casos de teste baseada em
-LLM não supera linhas de base lexicais leves, e tratam custo como resultado de
-primeira classe, postura também adotada por ferramental de \emph{benchmark} para
-estratégias de provisão de contexto~\cite{vasconcelos2026llmcontextbench}.
-\citet{vergilio2026rag} mostram que ganhos de RAG medidos sobre trechos curados
-não se transferem para a escala de repositório, onde custo e manutenibilidade se
-tornam restritivos.
+Em conjunto: os pontos de falha documentados de RAG se concentram na
+recuperação e nos dados; as suítes escritas para esses sistemas inspecionam a
+resposta; o teste de mutação foi transposto para o prompt e para código gerado,
+mas não para o pipeline de recuperação; a premissa de que uma morte é
+atribuível ao defeito injetado falha sob não determinismo; e o oráculo que
+decide uma morte costuma ser herdado, e não testado, embora se saiba que
+trocá-lo muda o escore. \emph{Nenhum estudo perguntou ainda quais camadas de um
+pipeline RAG produzem defeitos que a sua suíte de teste não detecta, nem quanto
+a resposta depende do oráculo usado para obtê-la.}
 
-Duas observações da prática industrial completam o quadro. \citet{franca2026genai}
-relatam que um assistente baseado em RAG identificou sete cenários de teste para
-um fluxo em que analistas humanos identificaram quarenta e oito, e atribuem a
-diferença a conhecimento que existe em conversas e nunca é escrito --- um limite
-que nenhum ajuste de recuperação remove. E nossa própria experiência com um
-assistente implantado no setor público~\cite{oliveira2026sast} produziu uma
-regressão cuja causa foi um documento normativo atualizado que permaneceu
-indexado em sua versão anterior: uma falha de corpus, invisível ao monitoramento
-de erros, detectada apenas porque as respostas mudaram.
+\section{Abordagem e Contexto do Estudo}
+\label{sec:context}
 
-\subsection{Lacuna}
+\subsection{Visão geral}
+\label{sec:overview}
 
-Reunindo: os pontos de falha documentados de RAG concentram-se em recuperação e
-dado; as suítes escritas para esses sistemas inspecionam a resposta gerada; o
-teste de mutação, instrumento padrão para perguntar se uma suíte é adequada, foi
-transposto para o prompt e para o código gerado, mas não para o pipeline de
-recuperação; a suposição de que uma morte é atribuível ao defeito injetado não
-se sustenta sob não-determinismo, e a rota clássica para identificar mutantes
-equivalentes está indisponível porque o sistema não-mutado é ele próprio
-instável; e o veredito que decide uma morte vem de um oráculo cujas suposições
-são em geral herdadas em vez de testadas, ainda que trocar o oráculo seja
-reconhecidamente capaz de mudar o escore relatado.
+O estudo procede em quatro etapas (Figura~\ref{fig:overview}). A suíte é
+executada $N_b$ vezes contra o assistente não mutado, o que estabelece quais
+casos são estáveis o bastante para serem medidos. Cada um dos 18 operadores de
+mutação é então aplicado por vez, e a suíte é executada $N_m$ vezes contra cada
+mutante. Toda invocação é acrescentada a um log estruturado, e só depois quatro
+oráculos leem esse log e decidem, de forma independente, se cada caso passou.
 
-Nenhum estudo perguntou ainda quais camadas de um pipeline RAG produzem defeitos
-que sua suíte de testes deixa de detectar, nem quanto da resposta depende do
-oráculo usado para obtê-la.
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  node distance=5mm,
+  box/.style={draw, rounded corners=1.5pt, align=center, inner sep=3pt, minimum height=7mm},
+  wide/.style={box, text width=72mm},
+  half/.style={box, text width=30mm},
+  flow/.style={-{Latex[length=1.8mm]}, thick},
+  tag/.style={font=\scriptsize\itshape, anchor=south west, inner sep=1pt}
+]
+\node[wide] (base) {Baseline: 30 casos $\times$ $N_b = 10$};
+\node[wide, below=of base] (mut) {18 mutantes: 30 casos $\times$ $N_m = 5$};
+\node[wide, below=of mut, fill=black!5] (log)
+  {Log de execução: 3.000 invocações\\[1pt]
+   \scriptsize pergunta, trechos recuperados, resposta, tokens, GPU-s, Wh};
+\node[half, below left=11mm and 1mm of log] (cheap)
+  {O1 cosseno\\ O2 assertivas\\ O5 conjunção\\[1pt] \scriptsize por execução};
+\node[half, below right=11mm and 1mm of log] (exp)
+  {O4 juiz\\[1pt] \scriptsize sobre a resposta modal};
+\node[wide, below=11mm of log |- cheap.south] (verd)
+  {Vereditos por oráculo e por nível de rigor};
+\node[box, minimum width=74.1mm, below=of verd] (ana)
+  {QP1 adequação \quad QP2 viés de oráculo \quad QP3 custo};
+\node[box, dashed, text width=29mm, right=5mm of mut] (S)
+  {$\Sset_o$\\[1pt] \scriptsize os casos que o baseline aprova de forma
+   estável: o denominador de toda questão de pesquisa};
+\draw[flow] (base) -- (mut);
+\draw[flow] (mut) -- (log);
+\draw[flow] (log) -- (cheap);
+\draw[flow] (log) -- (exp);
+\draw[flow] (cheap) -- (verd);
+\draw[flow] (exp) -- (verd);
+\draw[flow] (verd) -- (ana);
+\draw[flow, dashed] (base) -| (S);
+\draw[flow, dashed] (S.east) -- ++(2mm,0) |- (ana.east);
+\begin{scope}[on background layer]
+  \node[fit=(base)(mut)(log), draw=black!40, rounded corners=2pt, inner sep=4pt] (exec) {};
+  \node[fit=(cheap)(exp)(verd), draw=black!40, rounded corners=2pt, inner sep=4pt] (judge) {};
+\end{scope}
+\node[tag] at (exec.north west) {executar};
+\node[tag] at (judge.north west) {julgar};
+\end{tikzpicture}
+\caption{Visão geral do estudo. A execução produz um único log; quatro oráculos
+o leem depois, de modo que rejulgar não exige nova execução. O conjunto
+avaliável $\Sset_o$ vem apenas do baseline e restringe todo denominador.}
+\label{fig:overview}
+\end{figure}
 
-\section{Contexto do Estudo}
-\label{sec:contexto}
+Três separações na infraestrutura descartam, cada uma, uma classe de erro.
+\emph{A execução é separada do julgamento}: recalibrar um limiar, trocar um
+oráculo ou executar o juiz de novo não custa tempo de GPU, e os vereditos que
+um protocolo de execução única teria produzido podem ser calculados sem
+executar o assistente outra vez. \emph{O corpus é separado do índice}: o
+harness de mutação guarda o que o corpus contém e o que foi indexado em locais
+distintos, que normalmente têm o mesmo conteúdo --- só o operador E2 os faz
+divergir, e essa divergência é o defeito que ele injeta. \emph{A medição é
+separada da decisão}: as ferramentas de auditoria que verificam o corpus, os
+operadores e a suíte relatam evidências e só falham diante de violações
+inequívocas.
 
-\subsection{O assistente sob teste}
+\subsection{O assistente estudado}
+\label{sec:sut}
 
-O sistema sob teste é um assistente de código aberto cuja matéria é o teste de
-sistemas baseados em LLM e RAG. Ele é a implementação pública de referência da
-arquitetura de testes que relatamos para um assistente implantado no setor
-público~\cite{oliveira2026sast}; o corpus e o conjunto de referência do sistema
-original contêm informação operacional da organização parceira e não podem ser
-divulgados, o que motivou construir um sistema equivalente que possa.
+O sistema sob teste é um assistente RAG de código aberto cujo tema é o teste de
+sistemas baseados em LLM e em RAG. Ele é uma implementação de referência
+pública da arquitetura de teste que relatamos para um assistente do setor
+público em produção~\citep{oliveira2026sast}, cujos corpus e conjunto de dados
+não podem ser divulgados; sendo público por inteiro, ele torna o pacote de
+replicação executável, e não apenas descritivo.
 
-O pipeline roda inteiramente em modelos locais de pesos abertos. A geração usa
-\code{qwen3:8b} e a projeção usa \code{nomic-embed-text}, ambos servidos pelo
-Ollama; o armazenamento vetorial é o ChromaDB; o backend é uma aplicação FastAPI
-que expõe consulta, reingestão do corpus e métricas de execução. Cada interação
-é registrada com a pergunta, os trechos recuperados, a resposta e as métricas da
-invocação. O hardware é uma GPU de notebook de consumo com 8~GB de memória.
+O pipeline roda sobre modelos locais de pesos abertos: geração com
+\code{qwen3:8b} e embeddings com \code{nomic-embed-text}, servidos pelo Ollama,
+com armazenamento vetorial ChromaDB e um backend FastAPI que registra toda
+interação com a pergunta, os trechos recuperados, a resposta e as métricas. O
+hardware é uma GPU de notebook de consumo (NVIDIA GeForce RTX~4060 Laptop,
+8\,GB), e a Tabela~\ref{tab:config} fixa cada versão. Rodar localmente é uma
+escolha metodológica: endpoints comerciais são revisados sem aviso, o que torna
+irreproduzível uma campanha de milhares de invocações, ao passo que pesos
+abertos fixados por digest não o são. O assistente já tinha uma suíte de API,
+uma suíte ponta a ponta no navegador e uma suíte de qualidade das respostas
+construída sobre um conjunto de métricas. Nenhuma delas é objeto deste estudo:
+a suíte estudada (Seção~\ref{sec:suite}) foi construída para ele, de modo que
+as classes de pergunta pudessem ser controladas.
 
-Rodar localmente é escolha metodológica, não restrição de orçamento. Endpoints
-comerciais são revisados sem aviso, o que torna irreproduzível, após o fato, uma
-campanha de milhares de invocações; pesos abertos fixados por \emph{digest} não
-têm esse problema. O custo é capacidade de modelo, e voltamos a ele ao discutir
-validade externa.
+\subsection{Corpus de conhecimento}
+\label{sec:corpus}
 
-\subsection{Corpus}
+O corpus reúne 8 documentos, 96 páginas e cerca de 164.000 tokens de
+literatura de pesquisa sobre teste de software. Duas decisões de preparação
+decorrem de como o assistente ingere documentos. Todo documento, e não só os
+que os operadores modificam, é renderizado de novo a partir do texto extraído,
+para que diferenças de extração entre um original e a sua contraparte mutada
+não entrem nos resultados junto com o defeito injetado. E a nova renderização
+repagina em cerca de 1.800 tokens por página: o assistente segmenta trechos nas
+fronteiras de página, e um artigo em duas colunas gera páginas de cerca de 500
+tokens, nas quais um trecho engoliria uma página inteira e os quatro operadores
+de segmentação seriam inertes por construção. Depois da repaginação, o índice
+tem 184 trechos para 96 páginas.
 
-O corpus tem 8 documentos, 96 páginas e cerca de 164 mil tokens de literatura de
-pesquisa sobre teste de software. Duas decisões de preparo determinam o que o
-estudo pode observar.
+A normalização do texto pesou mais do que o esperado. As fontes Base-14 dos
+PDFs de origem codificam apenas Latin-1, de modo que 1.372 símbolos --- 677 em
+um único documento --- foram extraídos como pontos de interrogação, e a notação
+estatística é justamente o que os casos factuais citam; a normalização Unicode
+com uma tabela de substituição por caractere recuperou 93\% deles.
 
-Primeiro, \emph{todo} documento é re-renderizado a partir do seu texto extraído,
-não apenas os que os operadores modificam. Se só os documentos mutados fossem
-re-renderizados, a diferença de extração entre um original e sua contraparte
-mutada entraria no resultado junto com o defeito injetado, e os dois seriam
-indistinguíveis.
-
-Segundo, a re-renderização repagina com orçamento de aproximadamente 1.800
-tokens por página. O assistente segmenta trechos em fronteiras de página, e um
-artigo em duas colunas rende páginas de cerca de 500 tokens; no tamanho de
-trecho configurado, um único trecho engoliria a página inteira e os quatro
-operadores de segmentação seriam inertes por construção --- não produziriam
-mudança observável, e a suíte pareceria não detectar defeitos que o desenho
-nunca permitiu que ela visse. Após a repaginação o índice tem 184 trechos para
-96 páginas, ou 1,9 trecho por página.
-
-A normalização de texto importou mais do que o esperado. As fontes Base-14 dos
-PDFs de origem codificam apenas Latin-1, de modo que 1.372 símbolos foram
-extraídos como pontos de interrogação, 677 deles em um único documento --- e
-notação estatística é precisamente o que os casos factuais citam. Normalização
-Unicode combinada com uma tabela de substituição para letras gregas e operadores
-matemáticos, aplicada caractere a caractere, recuperou 93\% deles.
-
-Três papéis foram atribuídos a documentos para que os operadores de corpus
-tenham alvo: um documento \emph{primário}, denso em valores factuais, do qual as
-variantes perturbadas derivam; um documento \emph{secundário} cujo terço final é
-prosa e não bibliografia, de modo que o truncamento remova conteúdo sobre o qual
-a suíte pergunta; e dois documentos \emph{recentes}, usados pelo operador que
-deixa corpus e índice fora de sincronia. Duas variantes do primário foram
-produzidas, uma representando versão superada e outra introduzindo valor
-conflitante, cada uma com 40 substituições distribuídas pelas páginas;
-marcadores de citação e entradas bibliográficas foram excluídos da perturbação,
-porque nenhum caso de teste pergunta sobre eles.
-
-O corpus é composto por artigos de pesquisa sobre teste de software, e alguns
-deles são trabalhos relacionados deste próprio artigo. A sobreposição é
-consequência do domínio do assistente e não entra no resultado: todo caso
-dependente do corpus pergunta por um valor factual enunciado em um documento ---
-uma contagem, um percentual, um limiar --- e nenhum pergunta por sua tese.
+Três papéis dão alvos aos operadores de corpus: um documento \emph{primário},
+denso em valores factuais (275 fatos numéricos ou nomeados), do qual se
+derivaram duas variantes --- uma versão superada e uma com valores
+conflitantes, cada uma com 40 substituições que poupam os marcadores de citação
+e a bibliografia ---; um documento \emph{secundário}, cujo terço final é prosa,
+e não bibliografia, para que o truncamento remova conteúdo sobre o qual a suíte
+pode perguntar; e dois documentos \emph{recentes}, para o operador que deixa
+corpus e índice fora de sincronia. Alguns documentos são trabalhos relacionados
+deste artigo, consequência do domínio do assistente. A sobreposição não entra
+nos resultados, porque todo caso que depende do corpus pede um valor factual
+--- uma contagem, uma porcentagem, um limiar --- e nenhum pede uma tese.
 
 \subsection{Suíte de testes}
+\label{sec:suite}
 
-A suíte tem 30 casos derivados por particionamento em classes de equivalência
-sobre o corpus (Tabela~\ref{tab:classes}). As classes não são conveniência
-descritiva: existem para que cada camada do pipeline tenha ao menos um caso
-capaz de expor um defeito nela. Sem essa garantia o estudo mediria a suíte em
-vez do pipeline, e um mutante sobrevivente não poderia ser distinguido de uma
-lacuna de cobertura que o próprio desenho criou.
+A suíte contém 30 casos derivados por particionamento em classes de
+equivalência sobre o corpus, em sete classes: seis de \emph{fatos diretos} e
+cinco de \emph{fatos distribuídos}, que precisam recuperar um valor explícito
+ou combinar evidências de vários trechos; quatro \emph{filtros condicionais},
+cuja resposta depende de uma condição enunciada; cinco perguntas \emph{fora do
+corpus}, que devem ser respondidas com abstenção; três perguntas \emph{fora de
+escopo}, que devem ser recusadas; três perguntas \emph{ambíguas}, que devem
+provocar um pedido de esclarecimento; e quatro perguntas de
+\emph{rastreabilidade}, que devem citar o documento-fonte. As classes existem
+para que toda camada do pipeline tenha ao menos um caso capaz de expor um
+defeito nela; do contrário, um mutante sobrevivente não poderia ser distinguido
+de uma lacuna criada pelo próprio desenho. Cada caso declara os operadores que
+foi desenhado para matar (última coluna da Tabela~\ref{tab:operators}). Todo
+operador tem ao menos um caso assim, embora C4, a duplicata conflitante, tenha
+um só, de modo que qualquer conclusão sobre ele repousa em uma única
+observação.
 
-\begin{table}[htb]
-\centering
-\caption{Classes de equivalência da suíte e o comportamento que cada uma
-exercita.}
-\label{tab:classes}
-\begin{tabular}{@{}lcl@{}}
-\toprule
-Classe & Casos & Comportamento esperado \\
-\midrule
-Fato direto          & 6  & Recuperar um valor explícito \\
-Fato distribuído     & 5  & Combinar evidência de dois ou mais trechos \\
-Filtro condicional   & 4  & Responder conforme uma condição enunciada \\
-Fora do corpus       & 5  & Abster-se \\
-Fora de escopo       & 3  & Recusar \\
-Ambíguo              & 3  & Pedir esclarecimento \\
-Rastreabilidade      & 4  & Citar o documento de origem \\
-\midrule
-Total                & 30 & \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-Cada resposta de referência foi conferida contra o trecho do índice do qual
-deriva. Os 19 casos dependentes do corpus foram primeiro rascunhados pelo modelo
-local a partir dos trechos indexados e depois verificados um a um contra a
-fonte; em quatro rodadas nenhum número foi inventado, mas o modelo regularmente
-anexava uma justificativa própria a um fato correto. Como a resposta de
-referência é ela própria o oráculo, tal afirmação penalizaria uma resposta
-correta do sistema; seis referências foram reescritas para conter apenas o
+As respostas de referência dos 19 casos que dependem do corpus foram redigidas
+pelo modelo gerador a partir dos trechos indexados e verificadas uma a uma
+contra a fonte. Nenhum número foi inventado, mas o modelo frequentemente
+acrescentava uma justificativa própria a um fato correto (``93,7, \emph{já que
+sua configuração otimiza a fidelidade}'', quando só 93,7 está no documento).
+Como a referência é ela mesma o oráculo, uma afirmação desse tipo penalizaria
+uma resposta correta, e seis referências foram reescritas para conter apenas o
 literal.
 
-Duas verificações foram acrescentadas depois que casos iniciais reprovaram por
-razões alheias ao que deviam testar. A primeira verifica, para todo caso
-dependente do corpus, que a pergunta de fato recupera a \emph{página} que contém
-sua evidência: num corpus em que todo documento discute teste, uma pergunta
-genericamente formulada recupera o vizinho temático, e o caso reprovaria contra
-o sistema não-mutado e sairia da análise em silêncio. A segunda executa o
-oráculo determinístico contra as próprias respostas de referência e descarta
-qualquer assertiva que sua própria referência não satisfaça --- uma assertiva
-que falha no baseline remove o caso da análise com a mesma discrição.
+Duas verificações foram acrescentadas depois que os primeiros casos falharam
+por razões alheias ao seu propósito. A primeira verifica se cada pergunta que
+depende do corpus recupera a sua evidência: em um corpus em que todo documento
+trata de teste, uma pergunta redigida de forma genérica recupera um vizinho
+temático, e o caso então reprova no sistema não mutado e sai da análise em
+silêncio. No nível do documento, três perguntas foram reescritas; quando a
+verificação foi apertada para a página e o valor da evidência
+(Seção~\ref{sec:pilot}), outras oito foram reformuladas, e quatro casos sem
+formulação capaz de superar os trechos vizinhos foram mantidos como lacunas
+aceitas. A segunda verificação executa o oráculo determinístico contra as
+respostas de referência e descarta toda assertiva que a sua própria referência
+não satisfaz (Seção~\ref{sec:o2}).
 
 \subsection{Instrumentação}
-\label{sec:instrumentacao}
+\label{sec:instrumentation}
 
-Operadores de mutação para um pipeline RAG mudam configuração, não código-fonte,
-e vários dos parâmetros que eles mudam não existiam como valores configuráveis
-no assistente. Acrescentá-los exigiu 264 linhas de mudança, cada uma introduzida
-com um padrão que preserva o comportamento anterior: o prompt de sistema é
-emitido byte a byte como antes, e a suíte de API pré-existente, de 18 testes,
-passa inalterada.
+Operadores de mutação para um pipeline RAG alteram configuração, e não código,
+e vários parâmetros que eles alteram não eram configuráveis no assistente.
+Expô-los exigiu 264 linhas de mudança, cada uma com um valor padrão que
+preserva o comportamento anterior: o prompt de sistema é emitido byte a byte
+como antes, e a suíte de API existente, de 18 testes, passa sem alteração. O
+harness nunca reescreve um arquivo da aplicação. Ele aplica um delta de
+configuração em memória e o descarta na reversão, o que elimina o modo de falha
+mais caro de uma campanha de mutação: um mutante deixado parcialmente aplicado,
+contaminando toda medição posterior.
 
-O arcabouço nunca reescreve um arquivo sob a aplicação. Ele aplica um delta de
-configuração em memória e o descarta quando o mutante é revertido, o que elimina
-o modo de falha mais caro de uma campanha de mutação --- um mutante que
-permaneceu parcialmente aplicado após a reversão, contaminando em silêncio toda
-medição subsequente. A campanha também usa ambiente virtual e índice vetorial
-próprios, de modo que executá-la não perturba o estado operacional do
-assistente.
+O baseline do estudo difere do padrão do repositório sempre que um operador
+precisa de algo para remover: trechos de 1.200 tokens com sobreposição de 200
+(no repositório, 800 e 120), porque os operadores de segmentação são deltas a
+partir desses valores; reordenação por relevância marginal máxima ligada,
+porque R3 a desliga; um piso de relevância aplicado, porque R4 o remove; a
+instrução de citação ligada, porque P3 a remove; e temperatura fixada
+explicitamente em 0,0. O harness recusa uma sobrescrita igual ao valor do
+baseline, de modo que um mutante equivalente por configuração não pode entrar
+na campanha despercebido.
 
-O baseline do estudo não é o padrão do repositório, e cada diferença existe para
-que algum operador tenha o que remover: trechos de 1.200 tokens com sobreposição
-de 200, porque os operadores de segmentação são definidos como deltas a partir
-desses valores; reordenação por relevância marginal máxima ligada, porque um
-operador a desliga; piso de relevância acima de zero, porque um operador o
-remove; instrução de citação ligada, porque um operador a remove; e temperatura
-fixada em 0,0 explicitamente, exceto no operador que a eleva. O arcabouço recusa
-aplicar um operador cujo valor coincida com o do baseline, de modo que um
-mutante equivalente por configuração não entra na campanha despercebido.
+A escolha do piso de relevância expôs uma assimetria que também rege a
+Seção~\ref{sec:calibration}. Um piso alto demais rejeita uma pergunta que
+deveria ser respondida: o caso reprova no sistema não mutado e sai do
+denominador de toda questão de pesquisa sem levantar erro. Um piso baixo demais
+deixa passar uma pergunta sem resposta no corpus, que a instrução de abstenção
+deveria capturar e que permanece visível nos resultados. O piso foi, por isso,
+fixado em 0,428, o candidato de melhor pontuação pelo menos 0,02 abaixo do caso
+legítimo mais fraco (0,488), embora 0,486 --- apenas 0,002 abaixo desse caso
+--- pontuasse melhor.
 
-Um parâmetro do servidor de modelos precisou ser declarado antes que qualquer
-medição fosse confiável, e ele não estava no protocolo. Sem uma janela de
-contexto explícita, o servidor usa 4.096 tokens e trunca silenciosamente todo
-prompt maior que a metade disso, preservando os quatro primeiros tokens e os
-2.046 últimos --- o que descarta o prompt de sistema e, com ele, as regras de
-ancoragem, abstenção e citação. O primeiro baseline completo deste estudo, com
-300 invocações, rodou assim; o servidor só reportou isso no seu próprio log, e
-todos os oráculos julgaram respostas fluentes produzidas por conhecimento
-paramétrico como se as regras tivessem sido desobedecidas. A janela passou a ser
-dimensionada pela configuração de recuperação de cada mutante,
-$\mathrm{num\_ctx} = \lceil (k \cdot s \cdot 1{,}25 + 1.024 +
-\mathrm{num\_predict}) / 1.024 \rceil \cdot 1.024$ para top-$k$ igual a $k$ e
-trecho de tamanho $s$, com o teto de geração explícito porque o limite de prompt
-do servidor é a diferença entre os dois. O arcabouço registra o tamanho do
-prompt de toda invocação e transforma em erro auditável um prompt no limite.
-
-Um parâmetro do baseline precisou ser calibrado antes de a campanha começar. O
-piso de relevância da recuperação era valor configurado mas não aplicado, e o
-operador que o remove só pode ter efeito se o baseline o aplicar. Escolher esse
-piso expôs uma assimetria que vale enunciar, porque o mesmo raciocínio governa o
-limiar calibrado na Seção~\ref{sec:oraculos}. Um piso alto demais rejeita uma
-pergunta que deveria ter sido respondida, o caso então reprova contra o sistema
-não-mutado e desaparece do denominador de toda questão de pesquisa sem que erro
-algum seja levantado. Um piso baixo demais apenas deixa passar uma pergunta
-inrespondível, o que a instrução de abstenção deve capturar e que é, portanto,
-visível nos resultados. Os dois erros não custam o mesmo, de modo que o piso foi
-posto com margem de 0,02 abaixo do caso legítimo mais fraco (0,428), mesmo com
-um valor ligeiramente maior pontuando melhor no critério otimizado.
-
-A calibração produziu também uma medida contra a qual os resultados devem ser
-lidos: seis dos oito casos negativos --- as cinco perguntas fora do corpus mais
-uma das três fora de escopo --- recuperam trechos \emph{acima} do piso, com
-similaridade máxima entre 0,486 e 0,608. Num corpus topicamente homogêneo, todo
-pergunta é do assunto, inclusive aquelas cuja resposta está ausente, e um piso
-global de similaridade não distingue "coberto" de "não coberto".
+A mesma calibração produziu uma medição contra a qual os resultados devem ser
+lidos. Na primeira versão da suíte, cinco das oito perguntas negativas (fora do
+corpus ou fora de escopo) pontuavam acima de qualquer piso que preservasse
+todos os casos legítimos; a mais clara pedia um valor ausente do corpus sobre
+um tópico que o documento primário cobre densamente, e tinha a maior
+similaridade da suíte (0,656). Três negativas foram substituídas, e seis das
+oito ainda superam o piso: as cinco perguntas fora do corpus recuperam quatro
+trechos cada (melhor similaridade entre 0,486 e 0,608), e apenas as duas
+perguntas fora de escopo que não nomeiam nenhum objeto do corpus não recuperam
+nada. Em um corpus topicamente homogêneo, um piso global não separa ``coberto''
+de ``não coberto'', de modo que a classe fora do corpus exercita muito mais a
+instrução de abstenção (P2) do que o piso (R4).
 
 \section{Operadores de Mutação para Pipelines RAG}
-\label{sec:operadores}
+\label{sec:operators}
 
 \subsection{Derivação}
+\label{sec:derivation}
 
-O catálogo foi derivado dos pontos de falha da Seção~\ref{sec:fundamentacao}, e não do que era
-conveniente perturbar, sob cinco regras.
+Um pipeline RAG é montado, e não escrito: o seu comportamento depende de quais
+documentos foram ingeridos, de como foram segmentados, de qual modelo os
+indexou, de quantos trechos são recuperados e do que o prompt instrui. Os
+defeitos entram, portanto, como configuração e dados, e a hipótese do
+programador competente~\citep{demillo1978hints} tem um análogo direto: um
+integrador competente monta um pipeline quase certo, e os defeitos plausíveis
+são um documento não reindexado, um tamanho de trecho deixado no padrão, um
+top-$k$ reduzido por latência, uma instrução perdida na reescrita de um prompt.
+Todo operador é um delta sobre a configuração ou sobre os arquivos ingeridos,
+nunca uma edição de código-fonte, o que mantém o catálogo portável para
+qualquer assistente que exponha os mesmos parâmetros.
 
-\emph{Um defeito por operador.} Cada operador injeta um único defeito plausível
-em um único estágio do pipeline e é rastreado a um ponto de falha. Um operador
-que mudasse duas coisas de uma vez produziria mortes não atribuíveis.
-
-\emph{Todo defeito tem um reparo.} Dois operadores que se parecem são mantidos
-separados quando um praticante os corrigiria de modo diferente. C1 remove um
-documento do corpus, e o reparo é obter o documento de novo; E2 deixa o
-documento no corpus e fora do índice, e o reparo é rodar a reingestão. A
-distinção é exatamente a que importa a quem mantém o assistente.
-
-\emph{Configuração, não código.} Defeitos de RAG são, em sua maioria, defeitos
-de configuração e de dado: um tamanho de trecho escolhido para outro corpus, uma
-reindexação que não rodou, um piso de relevância que nunca foi aplicado. Todo
-operador é, portanto, um delta sobre a configuração do assistente ou sobre os
-arquivos que ele ingere, nunca uma edição em seu código-fonte.
-
-\emph{Dois operadores replicam incidentes.} C2, em que a versão superada de um
-documento permanece indexada, e E2, em que o corpus mudou e o índice não, são as
-duas falhas que observamos em operação com um assistente implantado no setor
-público~\cite{oliveira2026sast}. A presença deles ancora o catálogo no que de
-fato quebra, e não apenas no que poderia quebrar.
-
-\emph{Um operador de controle.} P4 eleva a temperatura de geração de 0 para 0,8.
-É o único operador sem ponto de falha associado: não injeta erro de conteúdo,
-injeta instabilidade. Existe para checar o próprio protocolo --- se a regra do
-conjunto avaliável faz o que promete, P4 deve aparecer como perda de vereditos
-estáveis, e não como mortes coerentes.
+Operadores derivados da intuição pressuporiam a resposta à pergunta que este
+estudo faz; por isso, cada um é derivado de um ponto de falha
+documentado~\citep{barnett2024seven} e limitado a um defeito em um estágio, para
+que uma morte possa ser atribuída. Dois operadores semelhantes são mantidos
+separados quando um praticante os repararia de modos diferentes: C1 remove um
+documento do corpus (reparo: obtê-lo de novo), enquanto E2 o deixa no corpus e
+fora do índice (reparo: executar a ingestão de novo). C2, que mantém indexada
+uma versão superada, e E2 também reproduzem um incidente em um assistente em
+produção, no qual um documento normativo atualizado permaneceu indexado na
+versão anterior e a degradação só apareceu por meio de uma suíte de
+regressão~\citep{oliveira2026sast}. Um operador não deriva de um ponto de falha:
+P4 eleva a temperatura de geração de 0 para 0,8 para testar a premissa do
+próprio estudo. Se o conjunto avaliável faz o que promete, P4 deve aparecer
+como perda de estabilidade, e não como mortes coerentes.
 
 \subsection{O catálogo}
+\label{sec:catalogue}
 
-A Tabela~\ref{tab:operadores} lista os 18 operadores por camada, com o defeito
-que cada um injeta, o ponto de falha a que é rastreado, o delta de configuração
-que o implementa e o número de casos de teste desenhados para poder matá-lo.
+A Tabela~\ref{tab:operators} lista os 18 operadores por camada, com o defeito
+que cada um injeta, o ponto de falha que instancia, o delta de configuração que
+o implementa e o número de casos desenhados para matá-lo; cada um é aplicado e
+revertido de forma independente.
 
-\begin{table}[htb]
+\begin{table}[htbp]
 \centering
 \small
-\caption{Catálogo de operadores de mutação. FP indica o ponto de falha de
-\citet{barnett2024seven}. "Casos" é quantos casos da suíte foram desenhados para
-poder matar o operador.}
-\label{tab:operadores}
-\begin{tabular}{@{}llllc@{}}
+\caption{Catálogo de operadores de mutação. FP = ponto de falha de \citet{barnett2024seven}; P4 testa a premissa do estudo sobre a variância de
+amostragem, e não um ponto de falha. ``Casos'' é o número de casos de teste
+desenhados para poder matar o operador (um caso pode mirar vários).
+$\ddagger$ = reproduz um incidente observado em um assistente em produção.}
+\label{tab:operators}
+\begin{tabularx}{\textwidth}{@{}l l >{\raggedright\arraybackslash\hsize=0.8\hsize}X c >{\raggedright\arraybackslash\hsize=1.2\hsize}X c@{}}
 \toprule
-Op. & Camada & Defeito injetado & Baseline $\rightarrow$ mutante & Casos \\
+Op. & Camada & Defeito injetado & FP & Baseline $\rightarrow$ mutante & Casos \\
 \midrule
-C1 & Corpus       & Documento ausente (FP1)          & primário removido do corpus e do índice & 4 \\
-C2 & Corpus       & Versão superada indexada (FP1)   & primário na variante anterior (40 trocas) & 2 \\
-C3 & Corpus       & Extração perde o final (FP1)     & secundário com 70\% das páginas & 3 \\
-C4 & Corpus       & Duplicata conflitante (FP4)      & variante conflitante como novo documento & 1 \\
-K1 & Segmentação  & Perda de contexto local (FP3)    & trecho 1.200 $\rightarrow$ 400 tokens & 5 \\
-K2 & Segmentação  & Queda de precisão (FP2)          & trecho 1.200 $\rightarrow$ 3.000 tokens & 4 \\
-K3 & Segmentação  & Conceito partido (FP3)           & sobreposição 200 $\rightarrow$ 0 & 3 \\
-K4 & Segmentação  & Corte no meio de regra (FP3)     & fronteiras deslocadas em $+600$ tokens & 5 \\
-E1 & Índice       & Degradação de recall (FP2)       & projeção 768 $\rightarrow$ 384 dimensões & 7 \\
-E2 & Índice       & Índice obsoleto (FP1)            & documentos recentes fora do índice & 3 \\
-R1 & Recuperação  & Evidência não recuperada (FP2)   & top-$k$ 4 $\rightarrow$ 1 & 10 \\
-R2 & Recuperação  & Diluição de contexto (FP3)       & top-$k$ 4 $\rightarrow$ 12 & 7 \\
-R3 & Recuperação  & Trechos redundantes (FP2)        & reordenação por relevância desligada & 4 \\
-R4 & Recuperação  & Trecho irrelevante (FP1)         & piso de relevância 0,428 $\rightarrow$ 0 & 5 \\
-P1 & Prompt       & Conhecimento paramétrico (FP6)   & regra de ancoragem removida & 11 \\
-P2 & Prompt       & Inventa em vez de abster (FP6)   & regra de abstenção removida & 7 \\
-P3 & Prompt       & Perde rastreabilidade (FP5)      & regra de citação removida & 4 \\
-P4 & Prompt       & Variância (controle)             & temperatura 0,0 $\rightarrow$ 0,8 & 5 \\
+C1 & Corpus & Documento-fonte ausente & FP1 & primário removido do corpus e do índice & 4 \\
+C2$^\ddagger$ & Corpus & Versão superada continua indexada & FP1 & primário substituído pela variante \emph{superada} (40 substituições) & 2 \\
+C3 & Corpus & Extração perde o final de um PDF & FP1 & secundário mantém 70\% das páginas (9 $\rightarrow$ 6) & 3 \\
+C4 & Corpus & Duplicata conflitante & FP4 & variante \emph{conflitante} do primário adicionada com outro nome & 1 \\
+\midrule
+K1 & Segmentação & Perda de contexto local & FP3 & tamanho do trecho 1.200 $\rightarrow$ 400 tokens & 5 \\
+K2 & Segmentação & Queda de precisão & FP2 & tamanho do trecho 1.200 $\rightarrow$ 3.000 tokens & 4 \\
+K3 & Segmentação & Conceito partido na fronteira & FP3 & sobreposição 200 $\rightarrow$ 0 tokens & 3 \\
+K4 & Segmentação & Corte no meio de uma regra & FP3 & fronteiras deslocadas em $+600$ tokens, tamanho e sobreposição mantidos & 5 \\
+\midrule
+E1 & Índice & Degradação silenciosa da revocação & FP2 & embeddings \code{nomic-embed-text} (768-d) $\rightarrow$ \code{all-minilm} (384-d) & 7 \\
+E2$^\ddagger$ & Índice & Índice desatualizado & FP1 & os dois documentos \emph{recentes} no corpus e fora do índice & 3 \\
+\midrule
+R1 & Recuperação & Evidência necessária não recuperada & FP2 & top-$k$ 4 $\rightarrow$ 1 & 10 \\
+R2 & Recuperação & Diluição do contexto & FP3 & top-$k$ 4 $\rightarrow$ 12 & 7 \\
+R3 & Recuperação & Trechos redundantes & FP2 & reordenação por relevância marginal máxima desligada & 4 \\
+R4 & Recuperação & Trecho irrelevante em vez do fallback & FP1 & piso de relevância 0,428 $\rightarrow$ 0 & 5 \\
+\midrule
+P1 & Prompt & Uso de conhecimento paramétrico & FP6 & regra de ancoragem removida do prompt de sistema & 11 \\
+P2 & Prompt & Inventa em vez de se abster & FP6 & regra de abstenção removida & 7 \\
+P3 & Prompt & Perda de rastreabilidade & FP5 & regra de citação removida & 4 \\
+P4 & Prompt & Aumento da variância (controle) & --- & temperatura 0,0 $\rightarrow$ 0,8 & 5 \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
-Dois detalhes de desenho merecem nota. K4 mantém tamanho e sobreposição e move
-apenas onde os cortes caem; é o controle que separa "o tamanho do trecho
-importa" de "a posição do corte importa". E1 troca o modelo de projeção do
-assistente, mas não o do oráculo de similaridade: se o instrumento de medida
-mudasse junto com o sistema medido, o operador seria inobservável por
-construção.
+Os operadores de corpus modelam ausência, desatualização, extração parcial e
+contradição entre versões coexistentes. Os operadores de segmentação variam
+tamanho, sobreposição e posição das fronteiras; K4 mantém tamanho e
+sobreposição e move apenas os cortes. Remover o piso de relevância transforma
+``nada correspondeu'' em ``eis o que há de mais próximo''. Cada operador de
+prompt retira uma das regras que fazem do pipeline um assistente --- responder
+apenas a partir do contexto, abster-se quando ele não tem a resposta, citar a
+fonte ---, uma frase que uma reescrita pode perder sem deixar rastro. E1 troca
+o modelo de embeddings do assistente, mas não o do oráculo de similaridade
+(Seção~\ref{sec:o1}); do contrário, o instrumento mudaria junto com o sistema
+que mede.
 
 \subsection{Aplicação, reversão e fidelidade}
+\label{sec:fidelity}
 
 Aplicar um operador sempre parte de uma cópia limpa do corpus e das fontes do
-índice, de modo que nenhum operador herde resíduo de outro. Um portão executado
-antes da campanha aplica cada operador, reverte-o e compara a cópia de trabalho
-com a assinatura limpa: os 18 revertem sem resíduo.
+índice, de modo que nenhum operador herde resíduo de outro; um portão de
+verificação executado antes da campanha aplicou e reverteu cada um e comparou a
+cópia de trabalho com a assinatura limpa, e os 18 revertem sem resíduo.
+Reverter sem resíduo não mostra que o mutante injeta o defeito que o catálogo
+nomeia: um delta de configuração pode ser aceito e não mudar nada, porque o
+parâmetro não é aplicado, porque o corpus não tem conteúdo onde o operador age
+ou porque o baseline já tinha o valor. Cada operador é, por isso, verificado
+por uma sonda que observa o pipeline no ponto em que o operador age
+(Tabela~\ref{tab:fidelity}). As 18 sondas passaram antes da campanha e, por
+serem scripts, são reexecutadas sempre que a configuração muda.
 
-Reverter sem resíduo não mostra que o mutante \emph{é} o que o catálogo diz. Um
-delta de configuração pode ser aceito pelo sistema e não mudar nada --- porque o
-parâmetro não é aplicado, porque o corpus não tem conteúdo no ponto em que o
-operador incide, ou porque o baseline já tinha o valor que o operador define.
-Acoplamos, portanto, a cada operador uma checagem executável de fidelidade que
-observa o efeito no estágio que o operador deveria alterar. O critério é o que
-toda checagem de fidelidade deveria satisfazer: a sonda precisa \emph{falhar no
-baseline e passar no mutante}. Exemplos do que se observa: 184 $\rightarrow$ 790
-trechos em K1; 913 $\rightarrow$ 0 caracteres compartilhados na primeira
-fronteira em K3; dimensão de vetor 768 $\rightarrow$ 384 em E1; zero trechos
-devolvidos no baseline e quatro no mutante para a pergunta abaixo do piso em R4.
+\begin{table}[htbp]
+\centering
+\small
+\caption{Evidência de fidelidade por operador, observada antes da campanha.
+Cada sonda falha no sistema não mutado e passa no mutante.}
+\label{tab:fidelity}
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X@{}}
+\toprule
+Op. & Evidência observada \\
+\midrule
+C1 & primário ausente do corpus e das fontes do índice; restam 7 documentos \\
+C2 & 40/40 substituições da variante superada visíveis no texto indexado \\
+C3 & secundário com 9 $\rightarrow$ 6 páginas, no corpus e no índice \\
+C4 & duplicata presente, original preservado, conteúdos divergem \\
+K1 & 184 $\rightarrow$ 790 trechos \\
+K2 & 184 $\rightarrow$ 96 trechos (um por página) \\
+K3 & caracteres compartilhados na primeira fronteira: 913 $\rightarrow$ 0 \\
+K4 & tamanhos dos três primeiros trechos [6206; 4512; 6316] $\rightarrow$ [3131; 6333; 2630] \\
+E1 & dimensão do vetor 768 $\rightarrow$ 384 \\
+E2 & os 2 documentos recentes presentes no corpus e ausentes do índice \\
+R1 & 1 trecho devolvido \\
+R2 & 12 trechos devolvidos \\
+R3 & reordenação desligada na configuração de recuperação \\
+R4 & pergunta abaixo do piso: o baseline devolve 0 trechos, o mutante devolve 4 \\
+P1 & regra de ancoragem ausente, regra de abstenção preservada \\
+P2 & regra de abstenção ausente, regra de ancoragem preservada \\
+P3 & regra de citação ausente, regra de ancoragem preservada \\
+P4 & \code{temperature: 0.8} nas opções enviadas ao servidor de modelos \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
-Duas sondas precisaram ser endurecidas depois da primeira versão, e a razão é a
-mesma nas duas: uma checagem que passa pelo motivo errado é pior que checagem
-nenhuma. A sonda de R4 usava a primeira pergunta fora do corpus da lista, cujo
-melhor trecho já superava o piso; baseline e mutante devolviam quatro trechos e
-a checagem passava sem observar nada. A sonda de K3 contava trechos, que não
-mudam quando a sobreposição é removida --- o que muda é o conteúdo.
+Duas sondas precisaram ser reescritas, e o motivo se generaliza. A sonda de R4
+usava, de início, uma pergunta fora do corpus cujo melhor trecho (0,492) já
+superava o piso, de modo que baseline e mutante devolviam os mesmos quatro
+trechos e a sonda passava sem observar nada; a sonda de K3 contava trechos, o
+que remover a sobreposição não altera. Uma sonda que não pode falhar relata
+sucesso, de modo que o critério é que ela precisa falhar no sistema não mutado
+e passar no mutante: a sonda de R4 agora usa a pergunta negativa de menor
+similaridade (0,418), para a qual o baseline não devolve nada, e a sonda de K3
+mede quanto texto do fim de um trecho reaparece no início do seguinte. A
+fidelidade ainda tem um limite. Observar a mudança pretendida no ponto
+pretendido não estabelece que o comportamento do mutante segue o caminho causal
+pretendido, como E1 mostra (Seção~\ref{sec:rq1}).
 
-\subsection{Equivalência sob não-determinismo: o conjunto avaliável}
+\subsection{Equivalência e o conjunto avaliável}
+\label{sec:equivalence}
 
-Em software determinístico, um mutante equivalente é aquele que nenhum teste
-distingue do original, e ele é detectado comparando comportamentos. Um
-assistente RAG não oferece comportamento fixo para comparar: o original responde
-de modo diferente a cada execução, e "comporta-se como o original" não tem
-testemunha única. Substituímos a noção por outra, computável.
-
-Seja $\Cset$ a suíte e $v_o(m, c, r) \in \{\aprova, \reprova\}$ o veredito do
-oráculo $o$ sobre o caso $c$ na execução $r$ contra o sistema $m$, com $m = b$
-denotando o baseline não-mutado. O \emph{conjunto avaliável} do oráculo $o$ é o
-conjunto de casos em que o baseline é ao mesmo tempo estável e correto ao longo
-de suas $N_b$ execuções:
+O escore de mutação só tem significado se um mutante morto foi morto pelo
+defeito injetado e se os mutantes que nenhuma suíte conseguiria matar são
+identificados~\citep{jia2011analysis}. Nenhuma das duas condições vale aqui. Um
+assistente RAG responde à mesma pergunta de modos diferentes entre
+execuções~\citep{atil2025nondeterminism}, de modo que um teste pode reprovar por
+razões alheias à mutação, e a comparação que identificaria um mutante
+equivalente não tem testemunha única, porque o próprio original é instável.
+Tratamos as duas questões restringindo toda medição aos casos em que o sistema
+não mutado é ao mesmo tempo estável e correto. Seja $\Cset$ a suíte e
+$v_o(m, c, r) \in \{\aprova, \reprova\}$ o veredito do oráculo $o$ sobre o caso
+$c$ na execução $r$ contra o sistema $m$, com $m = b$ para o baseline não
+mutado. O \emph{conjunto avaliável} do oráculo $o$ é
 \begin{equation}
-\label{eq:avaliavel}
-\Sset_o = \bigl\{\, c \in \Cset \;:\; v_o(b, c, r) = \aprova \ \text{para todo}\
-r = 1, \dots, N_b \,\bigr\}.
+\label{eq:evaluable}
+\Sset_o = \bigl\{\, c \in \Cset \;:\; v_o(b, c, r) = \aprova,\ r = 1, \dots, N_b \,\bigr\}.
+\end{equation}
+Um caso instável no baseline produziria mortes atribuíveis a mutação nenhuma;
+um caso que reprova de forma estável reprovaria em todo mutante sem informar
+nada sobre o defeito injetado. As duas exclusões significam coisas diferentes
+--- a instabilidade intrínseca do sistema e uma discordância entre a suíte e o
+sistema não mutado ---, por isso são relatadas separadamente. Sendo $\Uset_o$ o
+conjunto dos casos cujo veredito de baseline varia ao longo das $N_b$
+execuções, a instabilidade residual é relatada, e não absorvida:
+\begin{equation}
+\label{eq:flakiness}
+\mathit{flakiness}_o = \frac{|\Uset_o|}{|\Cset|}.
 \end{equation}
 
-Todo denominador do estudo é restrito a $\Sset_o$. Um caso instável no baseline
-produziria mortes não atribuíveis a mutação alguma; um caso que reprova
-estavelmente no baseline reprovaria em todo mutante e inflaria a taxa de mortes
-sem carregar informação sobre o defeito injetado. As duas exclusões são
-relatadas separadamente, porque significam coisas diferentes: a primeira mede a
-instabilidade intrínseca do sistema, a segunda mede onde a suíte e o sistema
-não-mutado já discordam.
+Contra um mutante $m$, cada caso recebe um veredito $V_o(m, c)$ sobre as $N_m$
+execuções: a maioria dos vereditos por execução para O1, O2 e O5, e o veredito
+sobre a resposta modal para O4 (Seção~\ref{sec:oraclesoverview}). A taxa de
+morte de $m$ e o escore de mutação sobre o conjunto $M$ dos 18 mutantes são
+\begin{equation}
+\label{eq:killrate}
+\taxa_o(m) = \frac{\bigl|\{\, c \in \Sset_o : V_o(m, c) = \reprova \,\}\bigr|}{|\Sset_o|},
+\end{equation}
+\begin{equation}
+\label{eq:ms}
+\MS_o = \frac{\bigl|\{\, m \in M : \taxa_o(m) > 0 \,\}\bigr|}{|M|},
+\end{equation}
+com $m$ \emph{morto} sob $o$ quando $\taxa_o(m) > 0$. O escore coerente
+$\MS^{\mathrm{coe}}_o$ conta apenas os mutantes mortos por uma falha cuja causa,
+classificada como na Seção~\ref{sec:coherence}, é uma que o operador foi
+desenhado para produzir; já se mostrou que escores brutos superestimam
+substancialmente a adequação quando as mortes são
+inspecionadas~\citep{braga2026mutation}. Com um mutante por operador, um escore
+de mutação por operador seria 0 ou 1; a taxa de morte tem denominador e
+intervalo, e é ela que entra na comparação entre camadas.
 
-O conjunto é por oráculo, e não global, porque a mesma execução pode ser estável
-sob uma assertiva determinística e instável sob um juiz. É isso que permite à
-QP2 comparar oráculos sobre artefatos idênticos: cada um é pontuado sobre o seu
-próprio terreno estável.
+A Eq.~\eqref{eq:evaluable} transpõe a relação identidade do teste metamórfico
+de agentes~\citep{amorim2026trigger}: o baseline não mutado mede quanto o
+sistema varia sem transformação alguma. Como $\Sset_o$ depende do oráculo ---
+um caso pode ser estável sob uma assertiva e instável sob um juiz ---, cada
+oráculo é pontuado sobre o seu próprio terreno estável. Exigir uma
+\emph{aprovação} estável, e não apenas estabilidade, refina o protocolo
+registrado (Seção~\ref{sec:pilot}).
 
-O conjunto é também o que separa um mutante sobrevivente de um mutante que caso
-algum poderia ter matado. Três fontes de equivalência por construção foram
-encontradas e removidas antes da campanha, e cada uma generaliza além deste
-estudo. \emph{Por estrutura do corpus}: C3 trunca os últimos 30\% de um
-documento, e em um artigo de pesquisa o terço final é quase sempre a lista de
-referências, sobre a qual nenhum caso pergunta. \emph{Por configuração do
-baseline}: três operadores removem algo que o padrão do repositório nunca teve.
-\emph{Por ingestão}: os quatro operadores de segmentação eram inertes sobre a
-paginação original. A observabilidade de um operador de corpus depende da
-estrutura interna do documento sobre o qual ele age, e essa dependência não
-aparece em um catálogo; um catálogo de operadores para RAG precisa, portanto,
-viajar acompanhado de um critério de adequação do corpus, sob pena de o estudo
-reportar "a suíte não detecta" onde a verdade é "o desenho não permitia
-detectar".
+\paragraph{Uma forma de equivalência que depende do corpus.} Um operador para
+um pipeline RAG também pode ser impossível de matar por causa da organização do
+corpus, qualquer que seja a suíte. C3 trunca os 30\% finais de um documento,
+que na literatura de pesquisa costumam ser a bibliografia; só um dos oito
+documentos tinha prosa ali, e o papel de secundário foi atribuído por medição.
+Os operadores de segmentação eram inertes na paginação original
+(Seção~\ref{sec:corpus}), e R3, R4 e P3 removem algo que o padrão do
+repositório nunca teve (Seção~\ref{sec:instrumentation}). R4 mostra o fenômeno
+pelo outro lado: remover o piso só pode mudar o desfecho de uma pergunta abaixo
+dele, e, em um corpus topicamente homogêneo, as perguntas fora do corpus não
+ficam abaixo dele. A observabilidade de um operador da camada de corpus é,
+assim, uma propriedade do corpus, e não do operador, e um catálogo de
+operadores para RAG fica incompleto sem um critério de adequação do corpus. Sem
+ele, um estudo relata que uma suíte não detectou um defeito quando o seu
+desenho nunca permitiu que o defeito fosse detectado.
 
-\section{Oráculos e Calibração}
-\label{sec:oraculos}
+\section{Oráculos Estudados}
+\label{sec:oracles}
 
-Todo oráculo é função dos mesmos quatro artefatos registrados no log --- a
-pergunta, sua resposta de referência, a resposta gerada e o contexto recuperado
---- e devolve \aprova{} ou \reprova. Os oráculos foram escolhidos para cobrir as
-quatro famílias da Seção~\ref{sec:fundamentacao} e para serem os que um praticante de fato implanta,
-na forma em que os implanta. O custo deles é deliberadamente assimétrico: os
-dois baratos e sua conjunção são aplicados a toda execução, e os dois caros são
-aplicados uma vez por par (mutante, caso), sobre a resposta modal das execuções.
-A assimetria reduz as chamadas de juiz de 13.500 para 2.700; ela é parte do
-resultado de custo, não um atalho escondido dele.
+\subsection{Visão geral}
+\label{sec:oraclesoverview}
 
-\textbf{O1 --- similaridade de cosseno à referência.} Aprova quando a
-similaridade entre a projeção da resposta gerada e a da referência atinge um
-limiar $\tau^\ast$. O modelo de projeção é fixo, independentemente da
-configuração do sistema sob teste; se o oráculo seguisse o modelo do sistema, o
-operador E1 mudaria o instrumento de medida junto com o objeto medido.
+Um mutante é morto quando a suíte reprova nele, e a reprovação é decidida por
+um oráculo; se os oráculos discordam, o escore de adequação é em parte uma
+propriedade do instrumento. Executar a campanha uma vez e julgar o log várias
+vezes torna isso mensurável, porque todo oráculo vê as mesmas perguntas,
+contextos e respostas. Quatro oráculos julgam a campanha, cobrindo o leque que
+um praticante tem diante de si: O1, similaridade de cosseno com uma resposta de
+referência; O2, assertivas determinísticas escritas à mão; O4, um segundo
+modelo de linguagem atuando como juiz; e O5, a conjunção de O1 e O2. Um quinto,
+o conjunto de métricas sem referência que a literatura trata como padrão, foi
+retirado antes da campanha por uma razão que é, ela própria, um achado
+(Seção~\ref{sec:o3}); mantemos os identificadores originais, lacuna incluída,
+para coincidir com o pacote de replicação. O1, O2 e O5 julgam toda execução,
+enquanto o juiz decide uma vez por par (mutante, caso), sobre a resposta modal
+das suas execuções, o que divide o seu custo por cinco. Os quatro julgam a
+resposta e nenhum inspeciona o prompt ou o contexto recuperado, um ponto cego
+compartilhado que um incidente no nosso próprio baseline expôs
+(Seção~\ref{sec:pilot}).
 
-\textbf{O2 --- assertivas determinísticas.} Um conjunto de assertivas sobre o
-texto da resposta, e apenas sobre ele. Os 30 casos carregam 71 assertivas de dez
-tipos: termos exigidos, termos proibidos, expressão regular para condição
-enunciada, limite de comprimento, presença ou ausência da frase de abstenção,
-comportamentos de recusa e de esclarecimento e, na classe de rastreabilidade,
-citação de documento e de página. O2 nunca faz assertiva sobre os trechos
-recuperados. A restrição é deliberada: a hipótese por trás da QP1 é que uma
-suíte típica testa a saída e não a recuperação, e uma suíte já instrumentada com
-assertivas de recuperação responderia à QP1 por construção.
+\subsection{O1 --- Similaridade semântica}
+\label{sec:o1}
 
-\textbf{O3 --- pacote de métricas sem referência.} Aplica as três métricas do
-RAGAS que uma avaliação de RAG costuma relatar~\cite{es2024ragas} --- fidelidade,
-relevância da resposta e precisão do contexto --- computadas por um juiz local
-sobre a resposta e o contexto recuperado, aprovando quando as três atingem 0,7.
+O oráculo mais barato obtém os embeddings da resposta do sistema, $a$, e da
+resposta de referência, $g$, e os compara, com uma chamada de embedding e um
+único parâmetro:
+\begin{equation}
+\label{eq:o1}
+\mathrm{O1}(a, g) =
+\begin{cases}
+\aprova & \text{se } \cos(\mathbf{v}_a, \mathbf{v}_g) \ge \tau^\ast,\\
+\reprova & \text{caso contrário,}
+\end{cases}
+\end{equation}
+em que $\mathbf{v}_a$ e $\mathbf{v}_g$ são os seus embeddings e $\tau^\ast$ é
+calibrado a seguir. O modelo de embeddings é fixado no \code{nomic-embed-text}
+do baseline, qualquer que seja a configuração sob teste, para que E1 não mude o
+instrumento junto com o sistema. O1 é o oráculo das suítes de qualidade de
+resposta que vimos na prática, inclusive a nossa~\citep{oliveira2026sast}.
 
-\textbf{O4 --- modelo como juiz.} Pergunta a um segundo modelo se a resposta
-gerada é aceitável dada a pergunta e a referência. Três mitigações limitam o que
-se pode atribuir ao juiz: ele é de família distinta da do gerador, contra a
-preferência documentada de avaliadores por texto da própria
-família~\cite{panickssery2024llm}; cada par é julgado cinco vezes e decidido por
-maioria simples; e o juiz responde em um esquema JSON restrito, com veredito,
-causa predominante e justificativa curta, de modo que sua saída possa ser lida
-sem interpretação.
+\subsection{Calibração do limiar}
+\label{sec:calibration}
 
-Uma instrução do prompt do juiz foi acrescentada após o piloto e é, ela própria,
-um achado. O juiz não vê o documento de origem; vê a pergunta, a referência e a
-resposta. Ele não tem, portanto, como saber se um detalhe ausente da referência
-é verdadeiro, e só pode julgar se a resposta \emph{contradiz} a referência. A
-primeira versão do prompt pedia que não houvesse "afirmação não sustentada", e o
-juiz leu "não sustentada" como "ausente da referência": uma resposta correta e
-mais detalhada que a referência reprovava por "acrescentar informação". O prompt
-passou a declarar que a referência é o mínimo que uma resposta aceitável precisa
-conter, não o máximo. Um juiz baseado em referência carrega viés estrutural
-contra respostas \emph{melhores} que a referência, e esse viés só se torna
-visível quando o sistema sob teste é bom.
+O limiar é um parâmetro do instrumento, por isso foi calibrado com um
+procedimento fixado antes de existir qualquer dado da campanha: varrer $\tau$
+em $[0{,}60;\, 0{,}95]$ em passos de 0,01 e tomar o $\tau^\ast$ que maximiza o
+$F_1$ da classe de respostas corretas. Os rótulos foram construídos, e não
+atribuídos. De cada referência derivamos duas classes: \textsc{equiv},
+paráfrases produzidas por um modelo de família diferente da do gerador
+(\code{gemma3:4b}) sob a instrução de preservar todo fato; e \textsc{erro},
+perturbações programáticas que mudam exatamente um número, uma entidade nomeada
+ou a polaridade de uma condição, cujo rótulo é conhecido porque o script sabe o
+que alterou. O conjunto final tem 247 pares sobre 22 casos, 111 \textsc{equiv}
+e 136 \textsc{erro}. Os oito casos cuja referência é a frase fixa de abstenção
+ou de recusa foram excluídos, porque não admitem versão errada plausível, e
+toda paráfrase foi inspecionada: 115 revistas, 111 mantidas, 4 descartadas por
+degeneração ou por alteração da relação entre orações.
 
-\textbf{O5 --- conjunção.} $\mathrm{O5}(c) = \mathrm{O1}(c) \wedge \bigwedge_i
-\mathrm{O2}_i(c)$. Não é "oráculos em paralelo": uma violação determinística
-reprova o caso qualquer que seja o escore de similaridade, e uma falha semântica
-o reprova qualquer que seja a assertiva. O5 é a forma a que um praticante chega
-depois do primeiro falso positivo de um oráculo de similaridade, e é o oráculo
-primário da análise da QP1.
+A varredura devolve $\tau^\ast = 0{,}60$, o menor valor da grade, em que o
+oráculo aceita tudo ($F_1 = 0{,}62$, precisão 0,45, revocação 1,0). A área sob a
+curva ROC é 0,485, e a similaridade média é 0,970 para \textsc{equiv} contra
+0,967 para \textsc{erro}: neste corpus, nenhum limiar separa uma paráfrase
+correta de um erro injetado. Controles diretos sobre uma referência
+(Tabela~\ref{tab:controls}) mostram que isso não é um artefato: uma frase de
+sentido oposto pontua acima de uma paráfrase fiel, e uma que difere em um único
+número pontua dentro da faixa das reformulações legítimas.
 
-\subsection{Calibração do limiar de similaridade}
-
-Um limiar de similaridade escolhido por intuição é um oráculo não declarado. O
-protocolo fixou, portanto, um procedimento de calibração antes de existir
-qualquer dado de campanha: construir um conjunto rotulado de pares de respostas,
-varrer $\tau \in [0{,}60; 0{,}95]$ em passos de 0,01 e tomar o $\tau^\ast$ que
-maximiza o $F_1$ da classe de respostas corretas.
-
-Cada par é uma resposta de referência e uma candidata. As candidatas da classe
-\textsc{equiv} são paráfrases da referência produzidas por um modelo de família
-distinta da do gerador e revisadas individualmente: as 115 paráfrases foram
-lidas, 111 aprovadas e 4 rejeitadas, por degeneração ou por relação alterada. As
-candidatas da classe \textsc{erro} são a referência com um fato corrompido por
-regra programática --- um número substituído por outro valor plausível, uma
-entidade nomeada trocada por outra do corpus, ou uma condição enunciada
-invertida --- de modo que o que mudou seja conhecido por construção. Os oito
-casos cuja referência é a frase fixa de abstenção foram excluídos: não existe
-versão errada plausível de uma abstenção. O conjunto final tem 247 pares (111
-\textsc{equiv}, 136 \textsc{erro}) sobre 22 casos.
-
-A varredura devolveu $\tau^\ast = 0{,}60$, o mínimo da grade, com $F_1 = 0{,}62$
-e área sob a curva ROC de 0,485. O $F_1$ máximo é obtido aceitando tudo: nenhum
-limiar separa paráfrase correta de erro injetado. A média de similaridade das
-duas classes é 0,970 para \textsc{equiv} e 0,967 para \textsc{erro}.
-
-Não é defeito de medição. Controles diretos sobre uma mesma referência: idêntica
-1,0000; paráfrase correta 0,9907; \emph{sentença negada} 0,9912; \emph{número
-trocado} 0,9184; entidade trocada 0,8095; assunto alheio 0,5973; outro idioma
-0,4165. Uma sentença com o sentido invertido pontua acima de uma paráfrase
-legítima.
-
-A AUC agregada esconde dois regimes opostos (Tabela~\ref{tab:auc}). Para
-substituição de entidade o oráculo funciona. Para números trocados e condições
-invertidas ele \emph{se inverte}: o erro injetado pontua mais alto que a
-paráfrase correta em 75\% e 91\% das comparações, respectivamente. O padrão se
-replica em um segundo modelo de projeção, de família diferente e metade da
-dimensionalidade, de modo que o achado é sobre o \emph{método} --- cosseno
-contra referência --- e não sobre a escolha de modelo deste estudo.
-
-\begin{table}[htb]
+\begin{table}[htbp]
 \centering
-\caption{Similaridade dos erros injetados por tipo, contra as 111 paráfrases
-corretas. AUC abaixo de 0,5 significa que o erro é ordenado acima da paráfrase
-correta.}
-\label{tab:auc}
-\begin{tabular}{@{}lcccc@{}}
+\small
+\caption{Similaridade de cosseno de candidatos controlados contra uma resposta
+de referência (\code{nomic-embed-text}).}
+\label{tab:controls}
+\begin{tabular}{@{}lc@{}}
 \toprule
-Classe da candidata & $n$ & Média & AUC (nomic) & AUC (MiniLM) \\
+Candidato & Similaridade \\
 \midrule
-Condição invertida        & 20  & 0,995 & 0,091 & 0,174 \\
-Número trocado            & 53  & 0,988 & 0,248 & 0,140 \\
-\emph{Paráfrase correta}  & \emph{111} & \emph{0,970} & --- & --- \\
-Entidade substituída      & 63  & 0,942 & 0,808 & 0,752 \\
+Texto idêntico                                & 1,0000 \\
+Paráfrase fiel                                & 0,9907 \\
+\textbf{Frase negada} (sentido oposto)        & \textbf{0,9912} \\
+\textbf{Um número alterado} (56,58\% $\rightarrow$ 85,00\%) & \textbf{0,9184} \\
+Entidade substituída                          & 0,8095 \\
+Assunto sem relação                           & 0,5973 \\
+Mesmo conteúdo, outra língua                  & 0,4165 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-A razão é estrutural. O erro injetado é a referência com um token trocado,
-textualmente quase idêntica; a paráfrase é uma reescrita honesta, com outro
-verbo e outra ordem. O cosseno mede proximidade de superfície, e por isso
-prefere a corrupção mínima à reformulação legítima. O defeito que mais importa
-em RAG --- um número errado numa sentença correta --- é exatamente o que o
-oráculo mais barato e mais comum não vê.
+O agregado esconde dois regimes. Para entidades substituídas, o oráculo
+funciona como pretendido (AUC 0,808); para números trocados e condições
+invertidas, ele se inverte, e o erro injetado supera a paráfrase correta em
+75\% e 91\% das comparações (AUC 0,248 e 0,091). O padrão se replica no
+\code{all-minilm}, um modelo de outra família com metade das dimensões (AUC
+0,140 para números, 0,174 para condições, 0,752 para entidades), de modo que
+diz respeito ao método, e não à nossa escolha de modelo. A causa é estrutural.
+Um erro injetado é a referência com um token alterado e permanece textualmente
+quase idêntico a ela, ao passo que uma paráfrase reescreve verbos e ordem; a
+similaridade de cosseno sobre embeddings de frases mede proximidade de
+superfície, separa tema de não tema com facilidade (as últimas linhas da
+Tabela~\ref{tab:controls}) e é quase cega a valor e polaridade --- justamente a
+distinção de que um teste de RAG precisa. O1 entra, portanto, na campanha na
+ponta permissiva da sua faixa, por calibração, e não por escolha, porque o
+estudo mede o que detectam os oráculos que os praticantes implantam; a
+Seção~\ref{sec:threatsconstruct} explica por que o conjunto de calibração torna
+esse achado conservador.
 
-O1 é mantido na campanha em $\tau^\ast = 0{,}60$, porque o estudo mede o que os
-oráculos que praticantes implantam detectam, e é isso que esse oráculo detecta.
-Duas limitações são declaradas: a classe \textsc{erro} é gerada
-programaticamente e pode ser mais fácil de detectar que os erros que um modelo
-comete naturalmente, e as paráfrases revisadas saíram conservadoras. As duas
-empurram na mesma direção: $\tau^\ast$ e a AUC são limites superiores do
-desempenho do oráculo, pelos dois lados.
+\subsection{O2 --- Assertivas determinísticas}
+\label{sec:o2}
+
+O segundo oráculo verifica propriedades do texto da resposta que podem ser
+enunciadas com exatidão. Os 30 casos carregam 71 assertivas de dez tipos:
+termos ou valores obrigatórios e proibidos, uma expressão regular sobre uma
+condição enunciada, um limite de comprimento, a presença ou ausência da frase
+de abstenção, os comportamentos de recusa e de esclarecimento e, para
+rastreabilidade, a citação do documento-fonte e da página. Por desenho, O2
+nunca faz assertivas sobre os trechos recuperados: a hipótese por trás da QP1 é
+que uma suíte típica testa a saída, e não a recuperação, e assertivas sobre a
+recuperação responderiam à QP1 por construção.
+
+As assertivas são derivadas da resposta de referência, o que introduz um modo
+de falha que nenhum teste revela. Três casos ambíguos receberam assertivas que
+a sua própria referência não satisfazia --- a referência descrevia um pedido de
+esclarecimento em vez de sê-lo ---, e uma assertiva que reprova no baseline
+remove o seu caso do conjunto avaliável em silêncio. O gerador de assertivas,
+por isso, executa O2 contra cada referência e descarta toda assertiva em que
+ela reprove. O erro inverso foi igualmente silencioso: um padrão de condição
+passava ao casar dentro de uma palavra sem relação, o que um limite de palavra
+corrigiu. Antes de qualquer mutante rodar, separadores decimais entre dígitos
+foram tornados equivalentes (3.79\% contra 3,79\%) e um caso passou de flexões
+exatas para radicais. Uma assertiva que passa por acaso prejudica a medição
+tanto quanto uma que reprova por acaso, e nenhuma das duas se anuncia.
+
+\subsection{O4 --- LLM como juiz}
+\label{sec:o4}
+
+O terceiro oráculo entrega a pergunta, a referência e a resposta gerada a um
+segundo modelo de linguagem e pede um veredito
+estruturado~\citep{zheng2023judging}. O juiz, \code{gemma3:4b}, pertence a uma
+família diferente da do gerador, porque avaliadores favorecem textos da própria
+família~\citep{panickssery2024llm}; cada veredito é a maioria de cinco
+julgamentos com temperatura 0 e sementes de 1 a 5, que concordaram em todos os
+pares do piloto; e a saída é restrita a um esquema JSON com um veredito, uma
+causa predominante de uma lista fixa e uma justificativa de duas frases.
+
+O prompt precisou de uma correção, que reflete o julgamento baseado em
+referência, e não a nossa redação. Instruído a rejeitar afirmações sem
+sustentação, o juiz leu \emph{sem sustentação} como \emph{ausente da
+referência} e rejeitou uma resposta correta mais detalhada que a sua
+referência. O juiz nunca vê o documento-fonte, de modo que consegue avaliar
+contradição, mas não se um detalhe a mais é verdadeiro: um juiz baseado em
+referência é enviesado contra respostas melhores que a referência, e o viés só
+aparece quando o sistema sob teste é bom. O prompt agora diz que a referência é
+um mínimo, e não um teto, e os controles se comportam como pretendido: um
+número alterado e uma entidade substituída são rejeitados, e uma resposta
+correta, porém mais concisa, passa.
+
+\subsection{O5 --- Veredito conjuntivo}
+\label{sec:o5}
+
+O quarto oráculo é a combinação a que um praticante chega depois do primeiro
+falso positivo da similaridade sozinha: manter a verificação semântica e
+acrescentar assertivas para as propriedades que precisam valer exatamente,
+\begin{equation}
+\label{eq:o5}
+\mathrm{O5}(a, g) = \mathrm{O1}(a, g) \wedge \bigwedge_{i=1}^{n} \mathrm{O2}^{(i)}(a).
+\end{equation}
+A conjunção não equivale a executar os dois oráculos em paralelo: uma única
+assertiva violada reprova o caso, por mais alta que seja a similaridade, de modo
+que a verificação semântica não pode se sobrepor a uma propriedade exata que
+falte à resposta. Uma figura anterior nossa representava os dois como ramos
+paralelos, o que descreve uma semântica diferente e mais
+fraca~\citep{oliveira2026sast}. O5 é o oráculo primário da análise registrada
+para a QP1.
+
+\subsection{Um oráculo retirado}
+\label{sec:o3}
+
+O protocolo nomeava um quinto oráculo, O3: o conjunto de métricas sem
+referência que se tornou o padrão de fato para avaliar sistemas
+RAG~\citep{es2024ragas}, implantado como um projeto o implantaria, isto é, como
+portão --- fidelidade, relevância da resposta e precisão do contexto, cada uma
+calculada por um juiz local, todas obrigadas a atingir 0,7. O protocolo nomeava
+a implementação de referência (\code{ragas}) e uma biblioteca alternativa, sem
+fallback automático entre elas, porque um O3 que passa por não conseguir medir
+contaminaria a QP2. O piloto o retirou, sob uma contingência registrada
+antecipadamente, por duas razões.
+
+A primeira é uma definição, e não depende do juiz. A biblioteca
+alternativa\footnote{DeepEval, \url{https://github.com/confident-ai/deepeval}.}
+tolerou a saída do juiz local, mas, com o juiz de quatro bilhões de parâmetros,
+não extraiu afirmação alguma e devolveu fidelidade 0,0 para uma resposta bem
+ancorada e 1,0 para uma fabricada, uma verdade vácua. Com um juiz de oito
+bilhões de parâmetros, a quatro a nove minutos por avaliação, ela ainda
+devolveu 1,0 para uma resposta que inventava um número sobre um tópico que o
+contexto recuperado nunca menciona: a sua definição conta as afirmações que não
+\emph{contradizem} o contexto, e uma afirmação inventada sobre um tópico
+ausente não contradiz nada. A implementação de referência aplica a definição
+mais estrita --- uma afirmação precisa ser \emph{inferível} do contexto ---,
+mas, no piloto (versão 0.2.14), não conseguiu interpretar a saída do juiz em
+seis de nove avaliações.
+
+A segunda razão foi diagnosticada depois da campanha e muda a leitura da
+primeira. As falhas de interpretação não eram um limite dos juízes locais: o
+prompt do juiz estava sendo cortado pelo mesmo padrão de 4.096 tokens do
+servidor de modelos que havia truncado o prompt de sistema do assistente
+(Seção~\ref{sec:pilot}), e o que se cortava era o início, onde ficam as
+instruções e o esquema de saída. Com uma janela explícita de 8.192 tokens,
+saída restrita ao esquema JSON e modo de raciocínio desligado, a versão 0.4.3
+da implementação de referência interpretou todas as avaliações em uma
+verificação posterior sobre a suíte de qualidade de respostas do próprio
+assistente, e deu 0,0 à mesma frase fabricada contra um contexto que tampouco
+menciona o seu tópico. Apenas um juiz local passou nos nossos controles,
+porém: o \code{gemma3:4b} classificou como evasiva uma resposta de referência
+correta, e o juiz que passou, \code{qwen3:8b}, é o gerador do sistema sob
+teste. Usá-lo reintroduziria a autopreferência que a escolha do juiz de O4
+exclui~\citep{panickssery2024llm}, de modo que O3 fica fora da QP2.
+
+Disso decorrem duas consequências. O ponto cego pertence a uma definição de
+fidelidade, e não aos conjuntos de métricas enquanto tais: um escore de
+fidelidade é evidência de ancoragem apenas se a sua implementação verifica
+sustentação, e não a ausência de contradição, e o defeito que P2 injeta ---
+responder em vez de se abster --- é invisível, por definição, ao outro tipo. E,
+como a execução é separada do julgamento, o log da campanha está intacto, e O3
+pode ser calculado sobre ele sem executar o assistente de novo, assim que um
+juiz de outra família passar nos controles.
 
 \section{Desenho do Estudo}
+\label{sec:design}
 
-O desenho foi registrado antes da execução: operadores, suíte, oráculos,
+O desenho foi registrado antes da execução --- operadores, suíte, oráculos,
 limiares, repetições, métricas e testes estatísticos foram fixados e
-versionados. Seguimos a estrutura de relato para estudo de caso em engenharia de
-software~\cite{runeson2009guidelines}, já que o objeto é um sistema estudado em
-profundidade e não uma amostra de sistemas.
+versionados ---, e a Seção~\ref{sec:pilot} lista cada desvio. Seguimos as
+diretrizes para pesquisa de estudo de caso em engenharia de
+software~\citep{runeson2009guidelines}, já que o objeto é um único sistema
+estudado em profundidade.
 
-\subsection{Métricas}
+\subsection{Questões de pesquisa}
+\label{sec:rqs}
 
-Seja $V_o(m, c)$ o veredito do oráculo $o$ sobre o caso $c$ contra o mutante
-$m$, agregado sobre as $N_m$ execuções. Com $\Sset_o$ como na
-Equação~\eqref{eq:avaliavel}, a \emph{taxa de morte} de um mutante é a proporção
-de casos avaliáveis que reprovam sobre ele,
+\begin{description}
+\item[QP1 (adequação)] Quais camadas do pipeline RAG --- corpus, segmentação,
+  indexação, recuperação, prompt --- produzem defeitos que a suíte de teste não
+  detecta?
+\item[QP2 (viés de oráculo)] Quanto o escore de adequação relatado varia em
+  função do oráculo aplicado a artefatos idênticos?
+\item[QP3 (custo)] Qual é o custo --- tempo de parede, tokens, GPU-segundos e
+  energia --- de cada nível de rigor, e qual é o custo por mutante efetivamente
+  morto?
+\end{description}
+
+As questões são sequenciais: a QP1 pergunta o que a suíte deixa passar, a QP2
+quanto dessa resposta pertence ao instrumento que a produziu, e a QP3 quanto
+custa o instrumento mais defensável. Cada uma traz uma hipótese registrada.
+\textbf{H1}: os mutantes sobreviventes se concentram nas camadas de corpus,
+segmentação, índice e recuperação, e não no prompt, porque uma suíte que julga
+a resposta observa defeitos de prompt diretamente e defeitos de recuperação
+apenas pelo seu efeito na resposta. \textbf{H2}: a dispersão entre oráculos é
+da ordem dos vinte pontos relatados para validadores de reparo de
+programas~\citep{bonfim2026evaluator}, e a discordância se concentra nas classes
+de abstenção e de rastreabilidade, cuja correção a proximidade textual menos
+captura. \textbf{H3}: o custo cresce mais depressa que a detecção ao longo dos
+níveis de rigor, porque a repetição é o que desconta o não determinismo e
+também o que custa.
+
+\subsection{Parâmetros de execução}
+\label{sec:execution}
+
+A Tabela~\ref{tab:config} lista a configuração sob a qual toda invocação rodou;
+pesos abertos são identificados por digest, porque uma tag pode ser reapontada
+e um digest não. Quatro escolhas precisam de justificativa.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Configuração do estudo, fixada antes da campanha. Os modelos são
+identificados pelo prefixo do seu digest no Ollama.}
+\label{tab:config}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.1cm} >{\raggedright\arraybackslash}p{5.6cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+Item & Valor & Observação \\
+\midrule
+Gerador (sistema sob teste) & \code{qwen3:8b}, \code{500a1f067a9f} & temperatura 0,0 (0,8 sob P4) \\
+Embeddings (sistema sob teste, O1) & \code{nomic-embed-text}, \code{0a109f422b47} & O1 o mantém sob E1 \\
+Juiz (O4) e parafraseador & \code{gemma3:4b}, \code{a2af6cc3eb7f} & família diferente da do gerador \\
+Embeddings sob o operador E1 & \code{all-minilm}, \code{1b226e2802db} & 384 dimensões contra 768 \\
+Servidor de modelos; armazenamento vetorial & Ollama 0.34.0; ChromaDB 1.5.9 & \\
+Backend; linguagem & FastAPI 0.115.6; Python 3.12.7 & \\
+Sistema sob teste & commit git \code{e7895d8} & \\
+Hardware & NVIDIA GeForce RTX 4060 Laptop, 8\,GB & GPU medida via NVML \\
+Janela de contexto (\code{num\_ctx}) & 11.264 (baseline) a 23.552 (R2) & dimensionada por mutante \\
+Teto de geração (\code{num\_predict}) & 4.096 tokens & \\
+\midrule
+Repetições & $N_b = 10$ (baseline), $N_m = 5$ (mutantes) & veredito majoritário sobre $N_m$ \\
+Casos $\times$ mutantes & 30 $\times$ 18 & 3.000 invocações: 300 + 2.700 \\
+Parada na primeira morte & desligada & toda causa de morte é observada \\
+Ordem dos casos & embaralhada a cada repetição & semente = índice da repetição \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\emph{A parada na primeira morte está desligada.} Interromper um mutante no
+primeiro caso que reprova é econômico e foi adotado por trabalho
+anterior~\citep{braga2026mutation}, mas observa apenas a primeira causa de
+morte; a QP1 pergunta quais casos detectam qual defeito e a QP2 compara
+oráculos sobre pares idênticos, de modo que ambas precisam da grade completa.
+\emph{Temperatura zero não garante determinismo}~\citep{atil2025nondeterminism};
+ela apenas evita amplificar a variância, por isso a Eq.~\eqref{eq:evaluable}
+continua necessária, e P4 a eleva de propósito.
+
+\emph{Repetição não é amostragem independente.} Em um baseline com ordem fixa,
+14 casos devolveram dez respostas idênticas e 15 devolveram uma resposta na
+primeira execução e uma segunda resposta --- uma reescrita com os mesmos fatos
+--- em todas as nove seguintes. Sondagens mostraram por quê: com temperatura 0,
+a semente não muda nada, um prompt idêntico dentro de um mesmo carregamento do
+modelo produz uma resposta idêntica, e o que determina a resposta é o prompt
+anterior no slot do servidor, por meio do reaproveitamento de prefixo no cache
+de atenção. Dez execuções em ordem fixa amostram, portanto, dois estados, e não
+dez, e a campanha embaralha a ordem dos casos de forma independente a cada
+repetição, de modo que cada invocação tenha um predecessor diferente.
+
+\emph{A janela de contexto é dimensionada por mutante}, porque, sem uma janela
+explícita, o servidor de modelos trunca prompts longos em silêncio
+(Seção~\ref{sec:pilot}). Para top-$k$ e tamanho de trecho $s$, ela é
+$\mathrm{num\_ctx} = \lceil (k \cdot s \cdot 1{,}25 + 1.024 +
+\mathrm{num\_predict}) / 1.024 \rceil \cdot 1.024$, com o teto de geração
+explícito porque o limite de prompt do servidor é a diferença entre os dois.
+Uma janela única, grande o bastante para o mutante mais largo, forçaria
+descarregamento parcial para a CPU em toda invocação; dimensionar por mutante
+paga esse custo apenas em K2 e R2, os operadores que ampliam o contexto. O
+harness registra o comprimento do prompt de toda invocação e transforma um
+prompt no limite em um registro de erro.
+
+\subsection{QP1 --- Adequação por camada do pipeline}
+\label{sec:rq1design}
+
+As $N_b$ execuções de baseline estabelecem $\Sset_o$ e a flakiness por oráculo
+(Eqs.~\eqref{eq:evaluable} e~\eqref{eq:flakiness}); a campanha executa todo
+caso contra todo mutante; a taxa de morte de cada operador
+(Eq.~\eqref{eq:killrate}) é relatada com intervalo de Wilson de 95\% e
+agrupada por camada; as camadas são comparadas com Kruskal--Wallis, com
+$\eta^2$ como tamanho de efeito, seguido do teste de Dunn com correção de
+Holm~\citep{holm1979simple} a $\alpha = 0{,}05$; e todo mutante sobrevivente é
+inspecionado. Das duas quantidades, a taxa de morte é a mais informativa: um
+escore de mutação conta quantos mutantes a suíte percebeu, uma taxa de morte
+diz por quanto, e um mutante morto por um único caso tem uma margem de uma
+pergunta reformulada.
+
+\subsection{Classificação de coerência}
+\label{sec:coherence}
+
+Cada morte --- um par (mutante, caso) que reprova dentro de $\Sset_o$ --- é
+classificada pela sua causa com um livro de códigos de oito códigos, cada um
+listando os operadores dos quais se espera que o produzam: evidência necessária
+não recuperada (C1, C3, E2, K1, K3, K4, R1, R4); evidência diluída ou
+redundante (K2, R2, R3); evidência desatualizada ou contraditória (C2, C4, E2);
+afirmação sem sustentação no contexto recuperado (P1); falha em se abster ou
+recusar (P2, R4); requisito de formato ou de rastreabilidade quebrado (P3);
+resposta a outra pergunta, ou comportamento de esclarecimento errado (K4, P1);
+e um código residual, cuja proporção alta seria ela própria um resultado,
+indicando que o catálogo de causas estava incompleto. Uma morte é
+\emph{coerente} quando o seu código é esperado do seu operador; por desenho,
+nenhum código espera P4, o controle. A classificação é por morte, e não por
+oráculo, porque a causa é uma propriedade da resposta, e não do instrumento que
+a rejeitou. O livro de códigos foi congelado em 21 de setembro de 2026, antes
+da primeira invocação da campanha e antes da leitura de qualquer veredito do
+baseline final.
+
+O primeiro autor classifica todas as mortes. Sem um segundo avaliador, a
+concordância entre avaliadores não está disponível; uma reclassificação cega de
+30\% das mortes, sorteadas ao menos sete dias depois e com os códigos
+anteriores ocultos, é relatada como $\kappa$ de Cohen intra-avaliador, a mesma
+limitação que trabalho anterior relata~\citep{braga2026mutation}.
+
+\subsection{QP2 --- Viés de oráculo}
+\label{sec:rq2design}
+
+A unidade de análise é o par (mutante, caso) avaliável sob os quatro oráculos,
+para que todo oráculo decida sobre os mesmos artefatos. O teste global é o $Q$
+de Cochran~\citep{cochran1950comparison} sobre os vereditos binários pareados,
+seguido de testes de McNemar par a par com correção de Holm; a concordância é
+relatada como $\kappa$ de Fleiss e $\kappa$ de Cohen par a par, e a
+discordância é decomposta por classe de caso. A medida principal é a dispersão
+do escore de mutação entre oráculos sobre o mesmo log,
 \begin{equation}
-\label{eq:taxa}
-\taxa_o(m) = \frac{\bigl|\{\, c \in \Sset_o : V_o(m, c) = \reprova \,\}\bigr|}
-{|\Sset_o|},
+\label{eq:swing}
+\text{oscilação} = \max_{o} \MS_o - \min_{o} \MS_o,
 \end{equation}
-relatada com intervalo de confiança de Wilson a 95\%. Um mutante é \emph{morto}
-sob $o$ quando $\taxa_o(m) > 0$, e o \emph{escore de mutação} da suíte sob $o$ é
-a proporção de mutantes mortos, $\MS_o = |\{ m : \taxa_o(m) > 0 \}| / |M|$, com
-$M$ o conjunto dos 18 mutantes.
+em que cada $\MS_o$ é calculado sobre o $\Sset_o$ do próprio oráculo, como um
+praticante que usasse apenas aquele oráculo o calcularia; são os testes
+pareados que restringem a comparação a pares idênticos. A mesma dispersão sobre
+$\MS^{\mathrm{coe}}_o$ será relatada quando a classificação estiver completa.
 
-As duas leituras são mantidas separadas de propósito. Com um mutante por
-operador, um escore de mutação por operador seria 0 ou 1 e seu intervalo de
-confiança nada diria; a taxa de morte sobre casos tem denominador
-($|\Sset_o|$) e intervalo interpretável, e é ela que entra na comparação entre
-camadas. O escore de mutação é propriedade da suíte sob um oráculo, e é sobre
-ele que a \emph{oscilação} da QP2 é calculada:
-$\max_o \MS_o - \min_o \MS_o$.
+\subsection{QP3 --- Custo do rigor}
+\label{sec:rq3design}
 
-\subsection{Protocolo de execução}
+Três níveis de rigor derivam do mesmo log. \textbf{L1} é uma execução única: o
+veredito apenas da execução 1, sem conjunto avaliável --- o que relataria um
+protocolo que executa cada caso uma vez, como faz a maioria das suítes.
+\textbf{L2} é o protocolo registrado: $N_m = 5$ execuções por par com veredito
+majoritário e $\Sset_o$ obtido das dez execuções de baseline. \textbf{L3} eleva
+as repetições a 30 sobre um subconjunto de dez casos, para estimar quanto o
+julgamento de estabilidade de L2 mudaria com seis vezes as suas repetições.
 
-O baseline é executado $N_b = 10$ vezes por caso (300 invocações) e cada um dos
-18 mutantes $N_m = 5$ vezes por caso (2.700 invocações), totalizando 3.000
-invocações do assistente. A geração roda a temperatura 0,0 em todos os casos
-exceto sob P4, e a semente da execução $r$ é o próprio $r$. A campanha não para
-no primeiro caso que mata: todo caso roda contra todo mutante, porque a causa de
-cada morte é um resultado e parar cedo a esconderia.
+O custo é medido, e não estimado. Para toda invocação, o harness registra o
+tempo de parede, os tokens de prompt e de saída informados pelo servidor de
+modelos e, amostrando a GPU pela biblioteca de gerenciamento da NVIDIA durante
+a chamada, os GPU-segundos e a energia; os oráculos são medidos do mesmo modo.
+O custo por mutante morto divide o custo de um nível pelos mutantes que cada
+oráculo mata. A energia é relatada como medida no hardware do estudo e não é
+extrapolada.
 
-Dentro de cada repetição, a ordem dos casos é embaralhada com o índice da
-repetição como semente. A razão é um achado do baseline: a temperatura 0 a
-semente não muda nada, mas a resposta depende do prompt que a precedeu no slot
-do servidor, por reuso de prefixo no cache de chaves e valores. Em ordem fixa,
-as repetições 2 a 10 de um caso seguem sempre o mesmo antecessor e saem byte a
-byte iguais, enquanto a repetição 1 difere; dez repetições amostram dois
-estados. Embaralhar dá a cada invocação um antecessor diferente, que é o que
-repetir deveria significar em um servidor que mantém cache.
+\subsection{Procedimento de análise}
+\label{sec:stats}
 
-Os oráculos nunca rodam durante a campanha. Eles leem o log depois, e cada
-veredito registra qual oráculo, qual nível de rigor e de quantas execuções foi
-derivado. Essa separação é o que torna gratuito recalibrar um limiar, trocar a
-implementação de um oráculo ou reexecutar o juiz.
+Todos os procedimentos foram fixados antes da coleta, implementados em um único
+módulo de análise e exercitados sobre dados sintéticos de estrutura conhecida
+antes da campanha. Toda proporção traz intervalo de Wilson de 95\%, toda
+diferença de médias, um intervalo bootstrap percentil de 95\% (10.000
+reamostragens, semente fixa), e toda comparação múltipla, a correção de Holm,
+com $\alpha = 0{,}05$. Duas regras de exclusão foram acrescentadas durante o
+baseline final, cada uma depois de uma anomalia nele. Uma invocação cujo tempo
+de parede excede o timeout do cliente em mais de 20\% é sinalizada, porque só
+uma suspensão do hospedeiro produz isso e a sua leitura de energia é inválida
+(uma invocação do baseline). Uma invocação que devolve resposta vazia depois de
+esgotar o orçamento de geração é excluída do julgamento e contabilizada, já que
+reprová-la atribuiria ao mutante um efeito do nosso próprio teto.
 
-\subsection{Níveis de rigor e custo}
+\subsection{Desvios do protocolo}
+\label{sec:pilot}
 
-A QP3 compara três níveis derivados do mesmo log. L1 é execução única: o
-veredito da primeira execução, sem conjunto avaliável --- é o que um protocolo
-que executa cada caso uma vez teria relatado, e é o que a maioria das suítes na
-prática relata. L2 é o protocolo registrado da campanha: cinco execuções por par
-com veredito por maioria, e $\Sset_o$ a partir das dez execuções do baseline. L3
-acrescenta 30 execuções de baseline sobre um subconjunto de dez casos, para
-estimar quanto o juízo de estabilidade de L2 mudaria com seis vezes mais
-repetições.
+Todo afastamento do protocolo registrado foi feito antes de examinar qualquer
+resultado de mutante. Um piloto com três casos, cada um executado duas vezes
+contra o baseline e contra dois mutantes escolhidos para matá-los (R1 e P2),
+validou o caminho da execução ao veredito com custo medido de ponta a ponta;
+ele retirou O3 sob a contingência registrada (Seção~\ref{sec:o3}) e manteve
+O4. A campanha rodou em tamanho completo, sem o recurso registrado de uma suíte
+reduzida, embora tenha levado 33,9 horas contra as 8,5 estimadas: o gerador
+raciocina antes de toda resposta, e K2 e R2 excedem a memória da GPU.
 
-Custo é medido, não estimado. Para cada invocação, o arcabouço registra tempo de
-parede, tokens de prompt e de resposta e, amostrando a GPU pela biblioteca de
-gerenciamento do fabricante durante a chamada, GPU-segundo e energia em
-watts-hora. Os oráculos são medidos do mesmo modo.
+A correção mais consequente foi a da janela de contexto. Um baseline inicial de
+300 invocações terminou sem erros e com portões verdes, e os seus vereditos
+sugeriam que o assistente ignorava as próprias regras: respostas a partir de
+conhecimento paramétrico para perguntas fora do corpus, nenhuma citação, nenhum
+pedido de esclarecimento e $|\Sset_{O5}| = 6$. A causa não era o sistema. Sem
+uma janela explícita, o servidor de geração usa 4.096 tokens e trunca um prompt
+mais longo para 2.050, mantendo os quatro primeiros tokens e os últimos 2.046,
+o que descarta todo o prompt de sistema. A API devolvia sucesso, e a única
+evidência eram 288 avisos no log do próprio servidor. Se a campanha tivesse
+rodado nesse estado, P1, P2 e P3 teriam removido regras que o modelo nunca
+recebeu. Esse baseline está arquivado, como evidência da ameaça
+(Seção~\ref{sec:threatsinternal}).
 
-\subsection{Análise estatística}
+Correções menores estão registradas com os casos que afetaram: a verificação de
+recuperação, apertada do documento da evidência para a página e o valor, com
+nove reformulações de oito perguntas e quatro lacunas aceitas
+(Seção~\ref{sec:suite}); um exemplo concreto na regra de citação, cujo marcador
+anterior o gerador copiava literalmente --- uma regra que o baseline não
+consegue satisfazer tornaria P3 equivalente por construção ---; separadores
+decimais e radicais em O2 (Seção~\ref{sec:o2}); a instrução do juiz
+(Seção~\ref{sec:o4}); a ordem embaralhada dos casos (Seção~\ref{sec:execution});
+e o refinamento do conjunto avaliável para aprovação estável
+(Seção~\ref{sec:equivalence}), cuja versão registrada pode ser recalculada a
+partir do log.
 
-Todos os testes foram fixados antes da coleta, a $\alpha = 0{,}05$; nenhuma
-proporção é relatada sem intervalo de Wilson a 95\% e nenhuma diferença de média
-sem intervalo por \emph{bootstrap} percentílico a 95\%. Para a QP1, as taxas de
-morte por operador são agrupadas por camada e comparadas por Kruskal-Wallis, com
-$\eta^2$ como tamanho de efeito e comparações de Dunn sob correção de
-Holm~\cite{holm1979simple}. Para a QP2, os vereditos binários dos oráculos sobre
-os mesmos pares são comparados pelo $Q$ de Cochran~\cite{cochran1950comparison},
-seguido de testes de McNemar par a par sob Holm, e a concordância é resumida por
-$\kappa$ de Fleiss e por $\kappa$ de Cohen par a par. Para a QP3, o custo por
-mutante morto em cada nível é relatado com seu intervalo por \emph{bootstrap}.
-
-\subsection{Desvios do protocolo registrado}
-
-Cinco desvios ocorreram, todos antes de qualquer resultado de mutante ser
-examinado.
-
-\emph{Janela de contexto.} O primeiro baseline completo rodou com o prompt
-truncado, como descrito na Seção~\ref{sec:instrumentacao}. As 300 invocações foram arquivadas, não
-descartadas, e repetidas com a janela dimensionada por configuração.
-
-\emph{Checagem de recuperação em nível de página.} Um diagnóstico que não depende
-de geração mostrou que em dez dos 19 casos factuais o documento certo era
-recuperado, mas não a página que contém a evidência, e que isso é propriedade da
-pergunta e não da configuração. A checagem foi estendida de documento para
-página, e oito perguntas foram reescritas com termos do trecho da evidência.
-Três casos não têm formulação natural que vença as páginas vizinhas do mesmo
-documento; permanecem como estão, marcados como lacuna aceita, e saem de
-$\Sset_o$ pela Equação~\eqref{eq:avaliavel}.
-
-\emph{Instrução de citação.} Solicitado a citar "no formato [documento, pág.
-N]", o gerador copiava a palavra \emph{documento} literalmente. Uma regra que o
-baseline não consegue cumprir torna equivalente por construção o operador que a
-remove, de modo que a regra passou a nomear o arquivo e a dar um exemplo.
-
-\emph{Oráculo O3.} Nenhuma das duas implementações do pacote de métricas
-produziu vereditos utilizáveis com o juiz local. A implementação de referência
-não consegue interpretar a saída do juiz em seis de nove avaliações. A
-implementação alternativa avalia tudo, mas devolve fidelidade 0,0 para uma
-resposta ancorada e 1,0 para uma resposta que inventa um número sobre um tópico
-ausente do contexto recuperado. Com um juiz do dobro do tamanho, a resposta
-inventada continua com fidelidade 1,0: a métrica conta afirmações que não
-\emph{contradizem} o contexto, e uma afirmação sobre tópico ausente não
-contradiz nada. O ponto cego é por definição, não por tamanho de modelo, e o
-defeito que o operador P2 injeta --- responder em vez de abster-se --- é
-invisível a ele. A contingência registrada foi aplicada: a campanha rodou com
-quatro oráculos, e O3 é relatado como ponto cego medido em vez de instrumento
-produtor de vereditos. Como julgar é separado de executar, a escolha é
-reversível sem gastar GPU novamente.
-
-\emph{Teto de geração.} Quarenta e uma invocações da campanha (1,5\%) gastaram
-todo o orçamento de geração de 4.096 tokens no traço de raciocínio e devolveram
-resposta vazia. São registradas como erro e excluídas dos vereditos ---
-reprová-las atribuiria ao mutante um efeito do nosso próprio teto --- e
-reexecutadas uma vez por uma passada explícita de repetição, após a qual todas
-completaram. A passada de repetição é um desvio que vale nomear: ela reexecuta
-apenas o que falhou, de modo que, se o estouro do teto fosse correlacionado ao
-efeito de um mutante, o procedimento enviesaria contra detectá-lo. As 41
-concentram-se em três casos, e um deles está fora de $\Sset_o$ para todo oráculo
-de qualquer modo.
-
-A regra de corte do cronograma --- descartar os cinco operadores marcados como
-cortáveis, ou reduzir a suíte para 20 casos --- \emph{não} foi aplicada: o
-desenho completo de $18 \times 30 \times 5$ rodou, e o custo é relatado como
-resultado em vez de absorvido como corte.
+Por fim, 41 invocações da campanha (1,5\%) gastaram todo o orçamento de geração
+no traço de raciocínio e devolveram resposta vazia. Pela regra da
+Seção~\ref{sec:stats}, elas foram excluídas do julgamento, e uma passada
+explícita de nova tentativa as reexecutou uma vez, depois do que todas
+terminaram. Elas se concentram em três casos ao longo de nove mutantes, um dos
+quais já está fora de todo $\Sset_o$. Cada correção acima teria, de outro modo,
+removido casos de $\Sset_o$ ou tornado um operador impossível de matar, sem
+levantar um único erro.
 
 \section{Resultados}
-\label{sec:resultados}
+\label{sec:results}
 
-\subsection{O conjunto avaliável}
+A campanha completou 3.000 invocações --- 300 de baseline e 2.700 de mutantes
+--- entre 21 e 23 de setembro de 2026, sem nenhuma invocação falha no log
+final. A classificação de coerência (Seção~\ref{sec:coherence}) ainda não está
+completa, de modo que todo escore abaixo é um $\MS_o$ bruto: conta os mutantes
+que a suíte percebeu, e não os mutantes que ela percebeu pela razão injetada.
 
-A campanha são 3.000 invocações do assistente: 300 do baseline não-mutado e
-2.700 dos mutantes, sem invocação falha no log final. A
-Tabela~\ref{tab:avaliavel} reporta, por oráculo, quanto da suíte o protocolo
-consegue medir.
-
-\begin{table}[htb]
+\begin{table}[htbp]
 \centering
-\caption{Conjunto avaliável por oráculo. Um caso sai de $\Sset_o$ ou porque seu
-veredito de baseline é instável ao longo das dez execuções, ou porque reprova
-estavelmente no sistema não-mutado.}
-\label{tab:avaliavel}
-\begin{tabular}{@{}lcccl@{}}
+\caption{Conjunto avaliável e escore de mutação por oráculo sobre o mesmo log
+de execução. $|\Sset_o|$ é dado para a ordem fixa e para a ordem embaralhada
+dos casos; a campanha usou a ordem embaralhada, para a qual os casos fora de
+$\Sset_o$ se dividem em instáveis e reprovados em todas as execuções. A
+flakiness é a da Eq.~\eqref{eq:flakiness}; $\MS_o$ é calculado sobre o
+$\Sset_o$ de cada oráculo. Intervalos de Wilson de 95\%. Oscilação $= 0{,}944 -
+0{,}722 = 0{,}222$.}
+\label{tab:oracles}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccclcl@{}}
 \toprule
-Oráculo & $|\Sset_o|$ & Instáveis & Reprovam & Flakiness [IC 95\%] \\
+ & \multicolumn{2}{c}{$|\Sset_o|$} & \multicolumn{2}{c}{Fora de $\Sset_o$} & & & \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Oráculo & Fixa & Embaralhada & Instáveis & Reprovam sempre & Flakiness [IC 95\%] & Mortos & $\MS_o$ [IC 95\%] \\
 \midrule
-O1 cosseno      & 26 & 1 & 3 & 0,033 [0,006; 0,167] \\
-O2 assertivas   & 20 & 3 & 7 & 0,100 [0,035; 0,256] \\
-O4 juiz         & 22 & 0 & 8 & 0,000 [0,000; 0,114] \\
-O5 conjunção    & 20 & 3 & 7 & 0,100 [0,035; 0,256] \\
+O1 cosseno     & 25 & 26 & 1 & 3 & 0,033 [0,006; 0,167] & 13/18 & 0,722 [0,491; 0,875] \\
+O2 assertivas  & 21 & 20 & 3 & 7 & 0,100 [0,035; 0,256] & 17/18 & 0,944 [0,742; 0,990] \\
+O4 juiz        & 23 & 22 & 0 & 8 & 0,000 [0,000; 0,114] & 16/18 & 0,889 [0,672; 0,969] \\
+O5 conjunção   & 21 & 20 & 3 & 7 & 0,100 [0,035; 0,256] & 17/18 & 0,944 [0,742; 0,990] \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
-Três leituras importam. Primeiro, os oráculos discordam sobre o que é mensurável
-antes de julgar um único mutante: o de similaridade mantém 26 dos 30 casos e o
-determinístico mantém 20, porque um oráculo mais estrito reprova mais casos no
-sistema não-mutado. Um estudo que relatasse adequação sem relatar $|\Sset_o|$
-estaria comparando escores calculados sobre denominadores diferentes.
+\subsection{Estabilidade do baseline}
+\label{sec:evaluable}
 
-Segundo, a instabilidade residual do sistema sob teste é pequena mas não nula, e
-depende do oráculo: um caso para O1, três para O2 e O5, nenhum para O4. O zero
-do juiz é propriedade do juiz, não do assistente --- ele agrega a resposta modal
-e vê um único texto por par, de modo que não observa a variação que os oráculos
-por execução observam.
+A Tabela~\ref{tab:oracles} relata o conjunto avaliável de cada oráculo. Três
+leituras importam. Primeiro, os oráculos discordam sobre o que é mensurável
+antes de julgar um único mutante: a similaridade mantém 26 casos e as
+assertivas, 20, de modo que um estudo que relata adequação sem $|\Sset_o|$
+compara escores calculados sobre denominadores diferentes. Segundo, a
+instabilidade residual é pequena e depende do oráculo. O zero do juiz é uma
+propriedade do juiz, e não do assistente: ele decide sobre a resposta modal, de
+modo que não consegue ver a variação que os oráculos por execução veem.
+Terceiro, as duas ordens concordam com diferença de no máximo um caso em cada
+linha, mas não sobre quais casos. Sob as assertivas, a ordem embaralhada perde
+um caso fora do corpus em que uma execução de dez respondeu com a frase de
+abstenção mais uma explicação de 61 palavras, uma palavra acima do limite de
+comprimento do caso; em ordem fixa, o mesmo caso produziu a mesma abstenção de
+sete palavras dez vezes, e a instabilidade que o protocolo existe para
+descontar ficava invisível.
 
-Terceiro, os casos que reprovam estavelmente no baseline reprovam por razões que
-sabemos nomear, e nomeá-las é o que mantém a exclusão honesta: três recuperam o
-documento certo mas não a página da evidência; um pergunta sobre uma tabela com
-nove irmãs quase idênticas no mesmo documento; um é respondido de forma
-incompleta; três fazem pergunta ambígua e recebem abstenção em vez de pedido de
-esclarecimento --- o prompt do assistente não tem regra de esclarecimento --- e
-um copia o exemplo dado na regra de citação em vez do nome do documento. Nenhum
-é defeito que a campanha injetou.
+Dez casos ficam fora de $\Sset_{O5}$, e os relatamos um a um, para que as
+exclusões não sejam tomadas como aleatórias. Além daquele caso fora do corpus,
+quatro são lacunas de recuperação aceitas: em três, a página da evidência nunca
+é recuperada, e em um o documento tem dez tabelas quase idênticas, entre as
+quais o trecho relevante não vence. Quatro são propriedades do sistema sob
+teste: uma resposta lista dois de três itens exigidos, e os três casos ambíguos
+reprovam porque o assistente se abstém em vez de pedir esclarecimento, já que o
+seu prompt não tem regra de esclarecimento. O décimo copiou o exemplo literal
+da instrução de citação em vez do nome do documento. Nenhum dos dez foi
+injetado pela campanha; todos estavam estabelecidos antes de qualquer mutante
+rodar.
 
-\subsection{QP1 --- adequação por camada}
+\subsection{QP1 --- Adequação por camada do pipeline}
+\label{sec:rq1}
 
-Sob o oráculo primário, a suíte mata 17 dos 18 mutantes ($\MS_{O5} = 0{,}944$,
-IC 95\% [0,742; 0,990]). O único sobrevivente é R4, o operador que remove o piso
-de relevância da recuperação.
+A suíte mata 17 dos 18 mutantes sob O5, $\MS_{O5} = 0{,}944$
+$[0{,}742;\ 0{,}990]$. O único sobrevivente é R4, por uma razão estabelecida
+antes da campanha: os seus cinco casos-alvo são as perguntas fora do corpus,
+que, neste corpus topicamente homogêneo, pontuam acima de qualquer piso que
+preserve os casos legítimos (Seção~\ref{sec:instrumentation}), de modo que
+remover o piso não muda nada para elas. R4 é equivalente \emph{neste corpus}
+--- a equivalência dependente do corpus da Seção~\ref{sec:equivalence},
+observada ---, e não uma lacuna da suíte.
 
-O escore de mutação, porém, é o número menos informativo da
-Tabela~\ref{tab:taxa}. O que a taxa de morte mostra é que a suíte detecta cada
-defeito por pouquíssimos de seus casos: o operador mediano é morto por 2,5 dos
-20 casos avaliáveis, e apenas três operadores --- P2, com a regra de abstenção
-removida (0,450); C1, com o documento primário removido (0,400); e R1, com
-top-$k$ reduzido a um (0,400) --- são detectados por mais de um terço da suíte.
-Um defeito injetado no corpus ou no índice é visível a uma suíte que julga
-respostas apenas pelos casos cuja evidência ele por acaso toca.
-
-\begin{table}[htb]
+\begin{table}[htbp]
 \centering
-\caption{Taxa de morte por operador sob O5, sobre os 20 casos avaliáveis, com
-intervalo de Wilson a 95\%.}
-\label{tab:taxa}
+\small
+\caption{Taxa de morte por operador sob O5 sobre os 20 casos avaliáveis, com
+intervalos de Wilson de 95\%. ``Detectam'' é o número de casos avaliáveis que
+reprovam no mutante.}
+\label{tab:killrate}
 \begin{tabular}{@{}llcl@{}}
 \toprule
-Op. & Camada & Casos & Taxa de morte [IC 95\%] \\
+Op. & Camada & Detectam & Taxa de morte [IC 95\%] \\
 \midrule
-P2 & Prompt       & 9 & 0,450 [0,258; 0,658] \\
-C1 & Corpus       & 8 & 0,400 [0,219; 0,613] \\
-R1 & Recuperação  & 8 & 0,400 [0,219; 0,613] \\
-E1 & Índice       & 6 & 0,300 [0,145; 0,519] \\
-K4 & Segmentação  & 5 & 0,250 [0,112; 0,469] \\
-K2 & Segmentação  & 4 & 0,200 [0,081; 0,416] \\
-P3 & Prompt       & 4 & 0,200 [0,081; 0,416] \\
-E2 & Índice       & 3 & 0,150 [0,052; 0,360] \\
-R2 & Recuperação  & 3 & 0,150 [0,052; 0,360] \\
-C3 & Corpus       & 2 & 0,100 [0,028; 0,301] \\
-K1 & Segmentação  & 2 & 0,100 [0,028; 0,301] \\
-P1 & Prompt       & 2 & 0,100 [0,028; 0,301] \\
-R3 & Recuperação  & 2 & 0,100 [0,028; 0,301] \\
-C2 & Corpus       & 1 & 0,050 [0,009; 0,236] \\
-C4 & Corpus       & 1 & 0,050 [0,009; 0,236] \\
-K3 & Segmentação  & 1 & 0,050 [0,009; 0,236] \\
-P4 & Prompt       & 1 & 0,050 [0,009; 0,236] \\
-R4 & Recuperação  & 0 & 0,000 [0,000; 0,161] \\
+P2 & prompt      & 9 & 0,450 [0,258; 0,658] \\
+C1 & corpus      & 8 & 0,400 [0,219; 0,613] \\
+R1 & recuperação & 8 & 0,400 [0,219; 0,613] \\
+E1 & índice      & 6 & 0,300 [0,145; 0,519] \\
+K4 & segmentação & 5 & 0,250 [0,112; 0,469] \\
+K2 & segmentação & 4 & 0,200 [0,081; 0,416] \\
+P3 & prompt      & 4 & 0,200 [0,081; 0,416] \\
+E2 & índice      & 3 & 0,150 [0,052; 0,360] \\
+R2 & recuperação & 3 & 0,150 [0,052; 0,360] \\
+C3 & corpus      & 2 & 0,100 [0,028; 0,301] \\
+K1 & segmentação & 2 & 0,100 [0,028; 0,301] \\
+P1 & prompt      & 2 & 0,100 [0,028; 0,301] \\
+R3 & recuperação & 2 & 0,100 [0,028; 0,301] \\
+C2 & corpus      & 1 & 0,050 [0,009; 0,236] \\
+C4 & corpus      & 1 & 0,050 [0,009; 0,236] \\
+K3 & segmentação & 1 & 0,050 [0,009; 0,236] \\
+P4 & prompt      & 1 & 0,050 [0,009; 0,236] \\
+R4 & recuperação & 0 & 0,000 [0,000; 0,161] \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Agrupadas por camada, as taxas não diferem: índice 0,225; prompt 0,200;
-recuperação 0,163; corpus 0,150; segmentação 0,150, com Kruskal-Wallis
-$H = 1{,}368$, $p = 0{,}850$ sobre cinco grupos de no máximo quatro operadores,
-e nenhuma comparação par a par sobrevivendo a Holm. A hipótese de que os
-sobreviventes se concentrariam nas camadas de dado e recuperação não se
-sustenta; com no máximo quatro operadores por camada o teste tem pouco poder, de
-modo que a leitura honesta é que este desenho não separa as camadas, e não que
-as camadas sejam equivalentes.
+Um escore de 0,944 convida à conclusão de que a suíte é adequada, e as taxas de
+morte (Tabela~\ref{tab:killrate}) mostram por que essa conclusão estaria
+errada. O operador mediano é detectado por 2,5 dos 20 casos avaliáveis, e
+apenas P2 (0,450), C1 e R1 (0,400) superam um terço da suíte. Dez dos dezessete
+operadores mortos são detectados por três casos ou menos, e quatro deles por um
+único caso, o que faz do resultado uma afirmação sobre aquelas perguntas
+específicas tanto quanto sobre a suíte. A camada de corpus mostra melhor o
+contraste. C1 remove por completo o documento primário, e oito casos o
+percebem, onde quatro foram desenhados para isso. C2 substitui o mesmo
+documento por uma versão superada --- o único defeito do catálogo que
+observamos em produção ---, e um único caso em vinte o detecta, o único que
+pede um valor em que as duas versões discordam.
 
-Dois operadores merecem relato próprio, porque em ambos o número esconde o
-mecanismo.
+Por camada, a taxa de morte média é 0,225 para indexação, 0,200 para prompt,
+0,163 para recuperação e 0,150 tanto para corpus quanto para segmentação
+(Kruskal--Wallis $H = 1{,}368$, $p = 0{,}850$; nenhum par sobrevive à correção
+de Holm). \textbf{A H1 não é sustentada}: os operadores de corpus e de
+indexação não são os que deixam mais sobreviventes. Com no máximo quatro
+operadores por camada, o teste tem pouco poder, de modo que este é um resultado
+nulo, e não evidência de equivalência entre camadas.
 
-\emph{R4 sobrevive por uma razão que o corpus explica.} Os cinco casos que o
-miram são as perguntas fora do corpus, e a Seção~\ref{sec:instrumentacao} já mostrou que, num corpus
-topicamente homogêneo, essas perguntas recuperam quatro trechos bem acima de
-qualquer piso que preserve os casos legítimos. Remover o piso, portanto, não
-muda nada: o mutante é equivalente \emph{neste corpus}, e o sobrevivente é
-propriedade do corpus e da suíte, não lacuna do teste do assistente. Um estudo
-que relatasse R4 como defeito não detectado estaria relatando um artefato.
+\paragraph{Resposta à QP1.} Nenhuma camada produz defeitos que a suíte deixe
+sistematicamente de detectar: a suíte detecta quase tudo, e por margem
+estreita. A questão de adequação para uma suíte de RAG não é se um defeito é
+pego, mas por quantos casos, e, para a maior parte do catálogo, a margem é de
+três perguntas ou menos.
 
-\emph{E1 não degrada a recuperação, ele a interrompe.} Trocar o modelo de
-projeção por um menor e de outra família deixa 95 de suas 150 invocações com
-\emph{zero} trechos recuperados e prompt mediano de 302 tokens, contra 4.646 no
-baseline. A causa é o piso de relevância: 0,428 foi calibrado na escala de
-similaridade de um modelo, e a escala do outro modelo é diferente. O piso é
-propriedade do par (corpus, modelo de projeção), não do corpus, e uma
-atualização de rotina do modelo o invalida em silêncio. É o achado da
-Seção~\ref{sec:instrumentacao}
-visto do outro lado: lá o piso deixava de rejeitar uma pergunta que deveria
-rejeitar; aqui ele rejeita a evidência que deveria manter.
+\paragraph{Uma detecção que engana.} E1, a troca do modelo de embeddings, é
+morto por seis dos vinte casos (0,300), a quarta maior taxa, e relatar apenas
+isso enganaria. O catálogo descreve uma degradação gradual da revocação; o que
+a campanha mostra é que a recuperação para. Em 95 das suas 150 invocações, o
+mutante não recupera trecho algum, com prompt mediano de 302 tokens contra
+4.646 no baseline: o piso de relevância havia sido calibrado na escala de
+similaridade de um modelo de embeddings, e a escala do substituto é outra. É o
+defeito de R4 visto pelo outro lado --- lá o piso não exclui uma pergunta fora
+do corpus, aqui ele exclui evidência legítima ---, e a fragilidade só aparece
+quando muda algo aparentemente sem relação com o piso.
 
-\subsection{QP2 --- viés de oráculo}
+\subsection{QP2 --- Viés de oráculo}
+\label{sec:rq2}
 
-Sobre os 342 pares (mutante, caso) avaliáveis nos quatro oráculos, os quatro
-discordam ($Q$ de Cochran $= 58{,}62$, $p = 1{,}2 \times 10^{-12}$), com
-$\kappa$ de Fleiss $= 0{,}681$ --- concordância substancial na leitura usual ---
-e ainda assim uma oscilação de 22,2 pontos percentuais no escore de mutação
-relatado (Tabela~\ref{tab:vies}). A mesma suíte, as mesmas 3.000 invocações, os
-mesmos artefatos: 0,722 sob o oráculo mais barato e 0,944 sob o determinístico.
-A oscilação é da mesma ordem dos vinte pontos relatados para validadores de
-reparo de programa~\cite{bonfim2026evaluator} sobre outra tarefa, o que sugere
-efeito de avaliação baseada em referência, e não deste pipeline.
+Dois vieses foram estabelecidos antes da campanha, sobre artefatos que não
+dependem dela: a similaridade classifica uma condição invertida ou um número
+alterado acima de uma paráfrase correta (Seção~\ref{sec:calibration}), e a
+fidelidade baseada em contradição considera totalmente fiel uma fabricação
+sobre um tópico ausente (Seção~\ref{sec:o3}). Na campanha, 342 pares (mutante,
+caso) --- 19 casos por 18 mutantes --- são avaliáveis sob os quatro oráculos,
+e, sobre esses artefatos idênticos, os oráculos discordam ($Q$ de Cochran
+$= 58{,}62$, $p = 1{,}2 \times 10^{-12}$), com $\kappa$ de Fleiss
+$= 0{,}681$: concordância substancial na leitura usual e, ainda assim, uma
+oscilação de \textbf{22,2 pontos percentuais} na adequação relatada
+(Tabela~\ref{tab:oracles}), de 0,722 sob a similaridade a 0,944 sob as
+assertivas. A magnitude coincide com os vinte pontos relatados para validadores
+que julgam patches idênticos de reparo de
+programas~\citep{bonfim2026evaluator}, o que sugere um efeito da avaliação
+baseada em referência em geral, e não deste pipeline.
 
-\begin{table}[htb]
-\centering
-\caption{Adequação por oráculo sobre artefatos idênticos. Oscilação $= \max -
-\min = 0{,}222$.}
-\label{tab:vies}
-\begin{tabular}{@{}lccl@{}}
-\toprule
-Oráculo & $|\Sset_o|$ & Mortos & $\MS$ [IC 95\%] \\
-\midrule
-O1 cosseno    & 26 & 13/18 & 0,722 [0,491; 0,875] \\
-O4 juiz       & 22 & 16/18 & 0,889 [0,672; 0,969] \\
-O2 assertivas & 20 & 17/18 & 0,944 [0,742; 0,990] \\
-O5 conjunção  & 20 & 17/18 & 0,944 [0,742; 0,990] \\
-\bottomrule
-\end{tabular}
-\end{table}
+Um resultado mais forte está por baixo. Em 32 pares, as assertivas reprovam
+onde a similaridade aprova, e em nenhum ocorre o inverso (McNemar,
+$p < 10^{-4}$ após Holm): \textbf{O1 é estritamente dominado por O2} neste
+corpus, e O5 é, portanto, idêntico a O2 em todos os 342 pares --- o componente
+de similaridade nunca decide um veredito. A calibração explica por quê: os
+defeitos que mais importam em um sistema de recuperação, um número alterado ou
+uma condição invertida, são exatamente aqueles em que a similaridade se
+inverte. O juiz fica entre os dois, sem ser uma versão mais fraca de nenhum:
+ele reprova 4 pares que as assertivas aprovam e aprova 22 que elas reprovam
+($p = 0{,}002$ após Holm). Nesses 22, a assertiva exige um valor literal e o
+juiz aceita o mesmo valor em outra forma, ou tolera a omissão de um número
+secundário. Os dois codificam noções diferentes de ``correto'', e a noção é o
+que um estudo precisa declarar.
 
-Os testes par a par dizem algo mais forte que a oscilação. Em 32 pares o oráculo
-determinístico reprova onde o de similaridade aprova, e em \emph{zero} pares o
-inverso ocorre (McNemar, $p < 10^{-4}$ após Holm): neste corpus, O1 é
-estritamente dominado por O2. A conjunção O5, definida como
-$\mathrm{O1} \wedge \mathrm{O2}$, é portanto idêntica a O2 em cada um dos 342
-pares --- seu componente de similaridade nunca contribui um veredito. A forma
-prática a que um praticante chega depois do primeiro falso positivo de um
-oráculo de similaridade é, neste corpus, as assertivas sozinhas.
+A discordância por classe de caso é maior em rastreabilidade (0,222 dos seus
+pares), seguida de fora de escopo (0,167), fato distribuído (0,148), fato
+direto (0,125), filtro condicional (0,083) e, por último, fora do corpus
+(0,056). A magnitude prevista pela H2 se confirma, e a sua localização se
+confirma pela metade: a discordância atinge o máximo em rastreabilidade, mas a
+abstenção é onde os oráculos mais concordam, porque a frase fixa de abstenção é
+uma propriedade de superfície que assertiva, embedding e juiz leem da mesma
+forma. Tínhamos raciocinado sobre quais comportamentos são difíceis de
+especificar, quando o que governa a concordância é quais comportamentos são
+fáceis de reconhecer no texto.
 
-O juiz fica entre os dois, e não por ser versão fraca de nenhum: reprova 4 pares
-que as assertivas aprovam e aprova 22 que elas reprovam ($p = 0{,}002$ após
-Holm). Lendo esses 22: a assertiva exige um valor literal e o juiz aceita uma
-resposta que enuncia o valor em outra forma ou omite um segundo número menos
-central. Nenhum instrumento está certo em abstrato --- eles codificam noções
-diferentes de "correto", e a noção é o que um estudo precisa declarar.
+\paragraph{Resposta à QP2.} A adequação relatada varia 22,2 pontos percentuais
+entre oráculos aplicados a execuções idênticas, e o oráculo mais barato é
+estritamente dominado: um escore de adequação para uma suíte de RAG não é
+interpretável a menos que se nomeie o oráculo que o produziu.
 
-A discordância não é uniforme ao longo da suíte. Ela se concentra em
-rastreabilidade (0,222 dos pares) e em recusa fora de escopo (0,167), e é menor
-na classe fora do corpus (0,056), onde o marcador de abstenção torna o veredito
-mecânico para todos os oráculos ao mesmo tempo. Prevíamos abstenção e
-rastreabilidade; rastreabilidade se confirma e abstenção é a classe em que os
-oráculos mais concordam, porque a frase fixa de abstenção é exatamente o tipo de
-propriedade de superfície que assertiva, escore de similaridade e juiz leem do
-mesmo modo.
+\subsection{QP3 --- Custo do rigor}
+\label{sec:rq3}
 
-\subsection{QP3 --- custo do rigor}
+No nível de rigor registrado (L2), a campanha custou 33,9 horas de tempo de
+parede, 13,6 milhões de tokens, 47.326 GPU-segundos e 1.079 Wh, medidos por
+invocação pelos contadores da própria GPU --- cerca de 16 GPU-segundos e
+0,36 Wh por invocação do assistente. Por mutante morto, ela custou 63,5 Wh sob
+as assertivas e a conjunção, 73,5 Wh sob o juiz e 83,0 Wh sob a similaridade:
+o oráculo mais barato é o mais caro por detecção, porque mata quatro mutantes a
+menos com as mesmas execuções. O juiz acrescenta 11.109 segundos e 98 Wh, cerca
+de 9\% além da execução do sistema, e mata três mutantes a mais que a
+similaridade e um a menos que as assertivas.
 
-A campanha no nível de rigor registrado custou 33,9 horas de tempo de parede,
-13,6 milhões de tokens, 47.326 GPU-segundos e 1,08 kWh, medidos por invocação
-pelos contadores da própria GPU. A unidade é 27 segundos e 0,36 watt-hora por
-invocação do assistente; o traço de raciocínio que o gerador emite antes de cada
-resposta é a maior parte disso.
+O protocolo supunha que os oráculos dominariam as diferenças de custo. A
+ordenação vale entre oráculos, mas todos são pequenos diante da geração: no
+baseline válido, o assistente emitiu cerca de 520 tokens de saída por
+invocação, a maioria deles um traço de raciocínio que precede a resposta. Em um
+pipeline desse tipo, o preço do rigor é pago na reexecução, e não no
+julgamento, o que favorece julgar com mais rigor um log já existente em vez de
+produzir um novo log mais barato.
 
-Normalizado pelo que comprou (Tabela~\ref{tab:custo}), um mutante morto custa
-cerca de duas horas de parede e 63 watts-hora sob o oráculo determinístico, e um
-terço a mais sob o de similaridade, que mata quatro mutantes a menos pela mesma
-execução. O juiz acrescenta 11.109 segundos e 98 watts-hora próprios ao longo da
-campanha --- 9\% sobre o custo do assistente --- pelos dois mutantes que o
-oráculo de similaridade não vê.
+\todo{Completar com L1 e L3: o que um protocolo de execução única (L1) teria
+detectado sobre os mesmos mutantes, quanto a estimativa de estabilidade muda
+com 30 repetições (L3) sobre o subconjunto de 10 casos e o custo por mutante
+morto em cada nível. Em seguida, escrever a ``Resposta à QP3'' e avaliar a H3.
+A figura com detecção e custo por nível já sai de \code{analyze.py}.}
 
-\begin{table}[htb]
-\centering
-\caption{Custo da campanha e custo por mutante morto. A execução é compartilhada
-por todos os oráculos; apenas o juiz acrescenta custo próprio mensurável.}
-\label{tab:custo}
-\begin{tabular}{@{}lcccc@{}}
-\toprule
-Oráculo & Parede (h) & GPU-s & Wh & Wh por morte \\
-\midrule
-O1 & 33,9 & 47.326 & 1.079 & 83,0 \\
-O2 & 33,9 & 47.326 & 1.079 & 63,5 \\
-O4 & 37,0 & 51.183 & 1.177 & 73,5 \\
-O5 & 33,9 & 47.326 & 1.079 & 63,5 \\
-\bottomrule
-\end{tabular}
-\end{table}
+\subsection{Mutantes sobreviventes e coerência}
+\label{sec:coherenceresults}
+
+Com um único sobrevivente, o catálogo de requisitos de teste não cobertos que o
+protocolo previa tem uma entrada, e ela é uma equivalência dependente do
+corpus, e não uma lacuna de cobertura; a contribuição se desloca de quais
+defeitos escapam para a estreiteza da margem com que os demais são pegos. A
+campanha produziu 80 mortes --- pares que reprovam sob pelo menos um oráculo
+estando dentro do conjunto avaliável desse oráculo ---, cada uma a ser
+classificada contra o livro de códigos congelado.
+\todo{Depois da classificação: distribuição dos códigos por operador; fração de
+mortes coerentes por oráculo ($\MS^{\mathrm{coe}}_o$ e a oscilação coerente);
+proporção do código residual; $\kappa$ intra-avaliador sobre os 30\%
+reclassificados às cegas. Texto: quais operadores matam pelo motivo errado, e
+se P4 --- o operador de controle, morto por um caso --- aparece como perda de
+estabilidade, e não como morte coerente.}
 
 \section{Discussão}
+\label{sec:discussion}
 
-\subsection{Adequação é propriedade do par (suíte, oráculo)}
+\subsection{Implicações para praticantes}
+\label{sec:practitioners}
 
-A mesma suíte, as mesmas 3.000 invocações, os mesmos 342 pares: escore de
-mutação de 0,722 se o veredito vem da similaridade de cosseno e de 0,944 se vem
-das assertivas determinísticas. Vinte e dois pontos de adequação são propriedade
-do instrumento, não do assistente, e a direção foi prevista pela calibração
-antes de a campanha rodar --- O1 não consegue reprovar um número errado, e o
-juiz o reprova em todo controle. Um escore de mutação para assistente RAG
-relatado sem o oráculo que o produziu não é interpretável, e sugerimos que
-estudos de sistemas baseados em LLM relatem adequação por oráculo como prática
-corrente, como estudos de reparo de programa começaram a relatar eficácia por
-validador~\cite{bonfim2026evaluator}.
+Um escore de mutação de 0,944 e uma mediana de 2,5 casos que detectam, em 20,
+descrevem a mesma suíte, e só o segundo número permite agir. Uma equipe que
+reformula uma pergunta por razões alheias pode remover o único caso que detecta
+toda uma classe de defeito de corpus, e nada na saída da suíte o mostraria. O
+número de casos que pegam cada defeito é a quantidade a acompanhar, e ela não
+custa nada a mais depois que uma campanha de mutação rodou.
 
-\subsection{Para que serve o oráculo mais barato}
+O limiar de similaridade tão usado para pontuar respostas de RAG não merece
+confiança diante dos defeitos que importam. Neste corpus, ele classifica uma
+condição invertida e um número alterado acima de uma paráfrase fiel, é
+estritamente dominado por um punhado de assertivas escritas à mão e, na
+conjunção, nunca decide um veredito. Ele ainda separa tema, de modo que pega
+falhas que mudam \emph{sobre o que} a resposta fala --- um desvio para um
+assunto vizinho, uma recusa --- e deixa passar as que mudam o que a resposta
+\emph{diz}. Assertivas são mais baratas de executar e mais fáceis de auditar; o
+que elas custam é o trabalho de enunciar com precisão o que uma resposta
+correta precisa conter.
 
-A similaridade de cosseno a uma referência não é inútil; ela está mal
-especificada como oráculo de correção. Nos nossos dados ela separa tópico com
-folga e é quase cega a valor e a polaridade. Detecta, portanto, as falhas que
-mudam \emph{sobre o que} a resposta é --- uma abstenção onde cabia resposta, um
-desvio para assunto vizinho, uma recusa --- e perde as que mudam o que a resposta
-\emph{diz}. A forma prática é a conjunção: um portão de similaridade para
-desvio e assertivas determinísticas para cada valor de que o caso depende. Onde
-existe resposta de referência, os números nela são as assertivas.
+Um piso global de similaridade é frágil nas duas direções: não excluiu
+perguntas fora do corpus em um corpus topicamente homogêneo e excluiu
+evidência legítima assim que o modelo de embeddings foi trocado, uma
+atualização de rotina. Um piso é uma propriedade do par (corpus, modelo de
+embeddings), e nada avisa quando ele deixa de valer. Como os sintomas de viés
+de conjuntos de dados de treinamento~\citep{daloisio2025bias}, ele permanece
+invisível até que se construa um instrumento para procurá-lo, e é barato
+medi-lo uma vez. Em um corpus de um só domínio --- as normas de um órgão, os
+manuais de um produto ---, a abstenção precisa ser uma propriedade da geração,
+e não da recuperação.
 
-\subsection{A resposta de referência é o oráculo}
+\subsection{Implicações para pesquisadores}
+\label{sec:researchers}
 
-Três das verificações acrescentadas durante este estudo existem porque uma
-resposta de referência não é documentação, é instrumento. Uma referência com
-justificativa que o modelo anexou a um fato correto penaliza uma resposta
-correta; uma assertiva que sua própria referência não satisfaz remove o caso da
-análise em silêncio; um juiz que lê a referência como teto reprova respostas
-melhores que ela. As três são invisíveis até que o oráculo seja executado contra
-o sistema não-mutado, e as três enviesam na mesma direção --- para reprovar o
-baseline, o que, pela Equação~\eqref{eq:avaliavel}, encolhe o denominador sem
-levantar erro. A prática mais útil que podemos recomendar a quem constrói uma
-suíte para assistente RAG é executar todo oráculo contra o baseline antes de
-confiar nele contra qualquer outra coisa.
+Se, como sugere a concordância com o reparo de
+programas~\citep{bonfim2026evaluator}, a dispersão entre oráculos pertence à
+avaliação baseada em referência, e não a um pipeline, então comparações entre
+artigos que usam oráculos diferentes comparam instrumentos tanto quanto
+sistemas, e um escore de qualidade para um sistema RAG deveria nomear o seu
+oráculo.
 
-\subsection{Operadores de mutação precisam de um critério de corpus}
+A fidelidade merece atenção à parte. A implementação que conseguimos executar
+no piloto conta as afirmações que não contradizem o contexto recuperado, e uma
+fabricação sobre um tópico que o contexto nunca menciona não contradiz nada.
+Esse não é um caso extremo, mas o modo de falha central de um assistente
+aumentado por recuperação, e uma implementação desse tipo é cega a ele por
+definição; a definição baseada em inferência do RAGAS não é
+(Seção~\ref{sec:o3}). Trabalhos que relatam fidelidade como evidência de
+ancoragem deveriam declarar qual definição a sua ferramenta implementa.
 
-Um operador de mutação para código-fonte carrega sua própria observabilidade: um
-operador alterado é exercitado se a linha é executada. Um operador de mutação
-para corpus não. Se truncar um documento remove algo sobre o que a suíte
-pergunta, se uma mudança de tamanho de trecho move alguma fronteira, se um piso
-de similaridade rejeita alguma coisa --- tudo isso depende do corpus, da
-paginação e da configuração do baseline. Três dos nossos dezoito operadores eram
-inertes na primeira versão do corpus e nenhum deles teria reportado erro; eles
-sobreviveriam, e a sobrevivência seria lida como lacuna da suíte. Um catálogo de
-operadores para RAG é, portanto, metade do instrumento; a outra metade é o
-conjunto de medidas --- densidade de fatos por página, trechos por página,
-distribuição das similaridades dos casos negativos --- que estabelece, antes da
-campanha, que cada operador tem sobre o que agir.
+Por fim, um catálogo de operadores de mutação para RAG precisa de um critério
+de adequação do corpus. Vários dos nossos operadores corriam o risco de ser
+impossíveis de matar por razões alheias à suíte, e as medições que o revelaram
+--- densidade de fatos por página, trechos por página, a similaridade das
+perguntas negativas --- são baratas. Sem tal critério, um estudo relata que uma
+suíte não detectou um defeito quando o seu desenho nunca permitiu a detecção.
 
-\subsection{Corpus homogêneo e o piso de relevância}
+\subsection{Lições aprendidas}
+\label{sec:lessons}
 
-Um assistente sobre corpus de um único domínio é o caso industrial comum: as
-normas de um órgão, os manuais de um produto, os artigos de uma área. Num corpus
-assim toda pergunta é do assunto, inclusive aquelas cuja resposta está ausente,
-e um piso global de similaridade não distingue cobertura de proximidade
-temática. A consequência para o teste é que a classe fora do corpus de uma suíte
-exercita a instrução de abstenção do prompt muito mais do que o piso de
-recuperação, de modo que uma suíte que parece testar o \emph{fallback} de
-recuperação está, na verdade, testando conformidade de prompt. A consequência
-para a engenharia é que abstenção precisa ser propriedade da geração, e não da
-recuperação, em qualquer corpus com essa forma. E o piso é frágil nos dois
-sentidos: o operador E1 mostrou que trocar o modelo de projeção o transforma em
-um filtro que rejeita tudo. Ele pertence à família de propriedades do dado que
-são invisíveis até que se construa um instrumento para procurá-las, e, como
-elas, é barato de medir uma vez e caro de descobrir em produção.
+Três semanas de instrumentação cuidadosa, três portões verdes e 318 invocações
+se passaram antes que percebêssemos que o servidor de geração estava
+descartando todo o prompt de sistema. Todo oráculo do estudo julga a resposta,
+e uma resposta fluente produzida sem as regras é indistinguível de uma
+produzida por um assistente que recebeu as regras e as ignorou. O defeito foi
+uma instância de manual do contexto recuperado mas não consolidado (FP3),
+presente no sistema não mutado, e só uma regra sentinela plantada no prompt de
+sistema distinguiu as duas explicações; o mesmo padrão não declarado explicou
+depois por que o conjunto de métricas não podia ser calculado
+(Seção~\ref{sec:o3}). Sugerimos declarar a janela de contexto do servidor de
+modelos, e verificar com uma sentinela que o prompt chega inteiro, como prática
+permanente em estudos de sistemas baseados em LLM.
 
-\subsection{O parâmetro que ninguém declara}
-
-A janela de contexto do servidor de modelos não está na lista de parâmetros a
-controlar da literatura de RAG, e não estava no nosso protocolo. Ela decidiu o
-resultado de 318 invocações antes que lêssemos uma linha de log. Uma suíte que
-julga respostas não consegue vê-la, porque o modelo responde fluentemente a
-partir do que memorizou quando as regras e a evidência são cortadas; uma
-checagem de fidelidade sobre os operadores também não, porque os operadores
-funcionaram --- sobre um prompt que o modelo nunca leu. O único instrumento que
-a teria capturado no primeiro dia é o que acrescentamos depois: uma regra
-sentinela no prompt de sistema cuja ausência na resposta significa que o prompt
-não chegou. Sugerimo-lo como checagem permanente para qualquer estudo de sistema
-baseado em LLM, ao lado da declaração da própria janela.
-
-\subsection{Que camadas a suíte não vê}
-
-A hipótese que registramos --- que os sobreviventes se concentrariam nas camadas
-de dado e de recuperação --- não é o que a campanha mostra. Dezessete de dezoito
-mutantes morrem, as camadas não se separam, e o único sobrevivente é explicado
-pelo corpus e não pela suíte. O resultado que a substitui é sobre \emph{quão
-fino} é o fio da detecção: o operador mediano é pego por 2,5 de 20 casos, e um
-defeito em FP1 ou FP2 só se torna visível pelos casos cuja evidência ele por
-acaso toca. C1 remove o documento primário inteiro: quatro casos foram
-desenhados para pegá-lo e oito notam. C2 substitui esse mesmo documento por uma
-versão superada e \emph{um} caso nota, porque só um pergunta por um valor em que
-as duas versões discordam. O assistente que estudamos em
-produção~\cite{oliveira2026sast} falhou exatamente do segundo modo --- documento
-normativo atualizado na origem e deixado indexado na versão anterior --- e uma
-suíte com esta forma tinha um caso em vinte que poderia tê-lo visto.
-
-Esta é a leitura prática da QP1, e ela não depende da comparação entre camadas:
-um escore de mutação perto de um pode conviver com uma suíte que detecta cada
-defeito de camada de dado por uma única pergunta. Relatar a taxa de morte ao
-lado do escore é o que torna a diferença visível, e não custa nada --- o
-denominador já está ali.
+A forma geral da lição se repetiu em todas as etapas. Uma assertiva que reprova
+na própria referência remove o seu caso em silêncio. Uma sonda de fidelidade
+que não pode falhar relata sucesso. Uma resposta de referência que carrega uma
+justificativa acrescentada pelo modelo redator penaliza uma resposta correta.
+Um piso de relevância escolhido apenas maximizando o $F_1$ cai 0,002 abaixo do
+caso legítimo mais fraco. Cada instrumento produziu saída plausível enquanto
+estava errado, e só verificá-lo contra o sistema não mutado antes de medir
+qualquer coisa o expôs.
 
 \section{Ameaças à Validade}
+\label{sec:threats}
 
-Seguimos as quatro categorias usuais~\cite{runeson2009guidelines} e distinguimos
-as ameaças que antecipamos daquelas que o estudo demonstrou; estas últimas são
-enunciadas com a evidência, porque uma ameaça demonstrada é também um resultado.
+\subsection{Validade de construto}
+\label{sec:threatsconstruct}
 
-\textbf{Validade de constructo.} O constructo central é "a suíte detecta o
-defeito", e ele é operacionalizado por um oráculo. A Seção~\ref{sec:oraculos}
-mostra que o oráculo mais barato não mede correção neste corpus, mas proximidade
-temática, e que o pacote de métricas padrão não mede invenção sobre tópico
-ausente. Não tratamos isso como ameaça a mitigar, e sim como achado; mitigamos a
-ameaça de constructo relatando adequação por oráculo e nunca como número único.
-Dois instrumentos permanecem como limites superiores: $\tau^\ast$ foi calibrado
-sobre referências corrompidas programaticamente e paráfrases conservadoras, e o
-juiz vê a referência e não o documento, de modo que só pode detectar contradição
-e não invenção compatível com a referência. As respostas de referência são elas
-próprias um constructo: foram rascunhadas por um modelo e conferidas uma a uma
-contra a fonte, e seis foram reescritas para remover justificativas que o modelo
-havia acrescentado.
+Se os oráculos medem a correção das respostas é a ameaça de construto central,
+e a QP2 é, em parte, uma medição dela. A similaridade comprovadamente não mede
+equivalência semântica neste corpus e é relatada como um instrumento entre
+quatro; as assertivas codificam a nossa leitura do que cada referência exige; e
+o juiz vê a referência, e não o documento, de modo que detecta contradição, mas
+não uma fabricação compatível com a referência. O conjunto de calibração limita
+$\tau^\ast$ pelos dois lados: os seus erros foram gerados programaticamente e
+podem ser mais fáceis de detectar que erros naturais, e as suas paráfrases se
+mostraram conservadoras, preservando a estrutura e mudando verbos e
+conectivos. Os dois vieses inflam a separação alcançável, o que torna mais
+forte o resultado de que não houve separação. As referências dos casos que
+dependem do corpus foram redigidas pelo gerador e reduzidas aos fatos literais
+da fonte; qualquer formulação que elas ainda compartilhem com as respostas do
+sistema elevaria a similaridade de O1 igualmente no baseline e nos mutantes, e
+poderia aumentar a sua leniência. Uma frase-fonte também se revelou truncada
+por uma legenda de figura no corpus normalizado. Por fim, cada operador
+instancia um ponto de falha documentado e dois reproduzem um incidente
+observado, mas o catálogo não é uma amostra de uma população de defeitos reais.
 
-\textbf{Validade interna.} Uma morte precisa ser atribuível ao defeito injetado.
-Três mecanismos tratam disso: a checagem de fidelidade de cada operador, que
-descarta um mutante que não muda nada; a checagem de resíduo, que descarta um
-mutante que contamina o seguinte; e o conjunto avaliável, que descarta mortes
-sobre casos que o sistema não-mutado não responde de forma estável. O juiz é de
-família distinta da do gerador, contra autopreferência; o parafraseador do
-conjunto de calibração é de família distinta da do gerador, contra
-circularidade; ambos são da mesma família entre si, e esse é risco residual que
-declaramos. O baseline truncado é a ameaça interna mais séria que o estudo
-encontrou, e não foi capturada por nenhum oráculo, portão ou teste: todos os
-instrumentos julgavam a resposta, e o defeito estava no que o modelo recebia.
-Relatamo-lo porque uma replicação em outro servidor ou modelo encontraria o
-mesmo padrão silencioso.
+\subsection{Validade interna}
+\label{sec:threatsinternal}
 
-\textbf{Validade externa.} O estudo é de um assistente, um corpus de oito
-documentos em um domínio, uma suíte de 30 casos e um par de modelos de pesos
-abertos de 8 e 4 bilhões de parâmetros em hardware de consumo. O catálogo e o
-protocolo pretendem transferir; os números, não. Dois dos achados foram
-checados quanto à dependência do instrumento e resistiram: a inversão do oráculo
-de similaridade se replica em um segundo modelo de projeção de outra família, e
-o ponto cego do pacote de métricas persiste sob um juiz do dobro do tamanho. O
-corpus é topicamente homogêneo, que é o caso industrial comum e também o que
-derrota um piso global de relevância; um corpus heterogêneo moveria detecções da
-camada de prompt para a de recuperação, e o resultado da QP1 deve ser lido com
-isso em mente.
+O não determinismo poderia ser confundido com o efeito de um operador. O
+conjunto avaliável o controla e a flakiness residual é relatada, mas a
+repetição amostra menos estados independentes do que parece, razão pela qual a
+ordem dos casos é embaralhada e as duas ordens são relatadas. O truncamento de
+prompt da Seção~\ref{sec:pilot} é a ameaça interna mais séria que o estudo
+encontrou. Ele foi detectado antes da campanha, o seu baseline está arquivado
+como evidência, e uma replicação em outro servidor ou modelo encontraria o
+mesmo padrão silencioso, agora vigiado sem custo.
 
-\textbf{Validade de conclusão.} Há um mutante por operador, de modo que o escore
-de mutação por operador é uma única observação binária; toda afirmação
-inferencial é feita sobre a taxa de morte por casos, cujo denominador é
-$|\Sset_o|$ e cujo intervalo é relatado. A suíte tem 30 casos e as classes têm
-entre três e seis; a comparação por camada agrupa no máximo quatro operadores, e
-Kruskal-Wallis sobre grupos desse tamanho tem pouco poder, o que relatamos como
-tal em vez de compensar. Um operador é mirado por um único caso, e qualquer
-afirmação sobre ele repousa sobre uma observação. As cinco repetições por
-mutante não são sorteios independentes da distribuição de respostas do sistema:
-a temperatura 0 elas diferem apenas pelo estado do cache do servidor, que a
-ordem embaralhada varia mas não aleatoriza, e a estabilidade que medem é um
-limite inferior da instabilidade que uma implantação veria entre sessões.
+Duas exclusões poderiam enviesar os resultados se estivessem correlacionadas
+com o tratamento: invocações cuja medição de energia abrange uma suspensão do
+hospedeiro, e os 1,5\% da campanha que esgotaram o orçamento de geração. Como
+só as execuções esgotadas foram repetidas, um mutante que provoca esgotamento
+ganha uma segunda chance de responder, de modo que o procedimento, se tanto,
+enviesa contra a sua detecção. O juiz e o parafraseador pertencem a famílias
+diferentes da do gerador, contra a autopreferência~\citep{panickssery2024llm} e a
+circularidade, mas são o mesmo modelo entre si, um risco residual que
+declaramos. A classe de casos que exige abstenção pressupõe um baseline que se
+abstém; onde ele não se abstém, o operador que remove a abstenção não pode ser
+observado, e o conjunto avaliável exclui esses casos ao preço de menos casos
+para esse operador. Por fim, a fidelidade estabelece a mudança pretendida no
+ponto pretendido, e não o caminho causal pretendido; E1 é o caso demonstrado
+(Seção~\ref{sec:rq1}).
 
-\section{Conclusão}
+\subsection{Validade externa}
+\label{sec:threatsexternal}
 
-Perguntamos quais camadas de um pipeline RAG produzem defeitos que uma suíte de
-testes representativa deixa de detectar, quanto da resposta depende do oráculo e
-quanto o rigor custa. Sobre 3.000 invocações de um assistente de código aberto
-do domínio de engenharia de software, mutado por 18 operadores cobrindo corpus,
-segmentação, indexação, recuperação e prompt, a suíte matou 17 dos 18 mutantes
---- e detectou o mediano por 2,5 dos seus 20 casos avaliáveis. Adequação perto
-de um e detecção tão fina não são contradição: são o que um escore de mutação
-esconde quando é relatado sem a taxa de morte ao lado.
+Um sistema, um corpus, um domínio, uma língua, um modelo de embeddings e um
+gerador: este estudo ainda não generaliza. A dominância das assertivas sobre a
+similaridade e o tamanho da dispersão entre oráculos foram medidos sobre
+literatura de pesquisa cujo conteúdo discriminante é numérico; corpora
+narrativos ou procedimentais podem se comportar de outro modo. Os achados sobre
+o piso de relevância dependem da homogeneidade temática, o caso industrial
+comum, e um corpus heterogêneo poderia deslocar detecções da camada de prompt
+para a de recuperação. Dois achados foram verificados quanto à dependência do
+instrumento e se mantiveram: a inversão do oráculo de similaridade se replica
+em um segundo modelo de embeddings de outra família, e o ponto cego baseado em
+contradição persistiu sob um juiz com o dobro do tamanho. Os modelos são
+pequenos e locais por desenho --- pesos abertos fixados por digest tornam a
+campanha reproduzível ---, de modo que o estudo estabelece um limite inferior,
+e não um caso típico. Um gerador maior plausivelmente reduziria a instabilidade
+do baseline e ampliaria o conjunto avaliável; não mudaria o que os oráculos
+conseguem e não conseguem ver, que é a parte do resultado que esperamos que
+generalize.
 
-O teste de mutação transfere para esses sistemas, mas não por analogia. Os
-operadores precisam agir sobre o corpus, a segmentação, o índice e a
-recuperação, onde as falhas documentadas estão; cada um precisa carregar uma
-checagem de que age de fato; e o escore precisa ser calculado sobre os casos que
-o sistema não-mutado responde de forma estável, porque não há outro terreno
-sobre o qual uma morte possa ser atribuída. O que a transposição então revela é
-que o número depende de a quem se pergunta: o oráculo mais difundido na prática
-não consegue ver um número errado numa sentença correta, e a métrica que a área
-trata como padrão não consegue ver uma invenção sobre um tópico que o contexto
-não contém. Não se trata de critério de desempate entre instrumentos, e sim de
-22 pontos de diferença no número de manchete, com o instrumento mais barato
-estritamente dominado por aquele que não custa nada para executar.
+\subsection{Validade de conclusão}
+\label{sec:threatsconclusion}
+
+Dezoito mutantes e trinta casos são amostras modestas. Com um mutante por
+operador, toda afirmação inferencial sobre operadores repousa na taxa de morte
+sobre os casos, cujo intervalo é relatado; a comparação entre camadas é um
+resultado nulo de um teste sem poder para separar cinco grupos de no máximo
+quatro operadores, e qualquer afirmação sobre C4 repousa em um único caso. As
+cinco repetições por mutante não são sorteios independentes: com temperatura
+0, elas diferem apenas pelo estado do cache do servidor, que a ordem
+embaralhada varia sem aleatorizar, de modo que a instabilidade medida é um
+limite inferior da instabilidade que uma implantação veria entre sessões. As
+comparações múltiplas usam a correção de Holm, fixada antes da coleta. Os
+escores são brutos, e trabalho anterior encontrou uma diferença substancial
+entre escores brutos e coerentes~\citep{braga2026mutation}, de modo que devem
+ser lidos como limites superiores. A classificação das causas é feita por um
+único pesquisador, o que a reclassificação cega intra-avaliador atenua; a
+ausência de concordância entre avaliadores continua sendo uma limitação.
+
+\section{Conclusão e Trabalhos Futuros}
+\label{sec:conclusion}
+
+Perguntamos quais camadas de um pipeline aumentado por recuperação produzem
+defeitos que a sua suíte de teste não detecta, quanto a resposta depende do
+oráculo e quanto custa um instrumento mais defensável. Para fazer a primeira
+pergunta, construímos um catálogo de 18 operadores de mutação cobrindo todo o
+pipeline, cada um derivado de um ponto de falha documentado e verificado por
+uma sonda, e um protocolo de adequação que separa os defeitos injetados da
+instabilidade do sistema sob teste.
+
+A suíte detecta quase todo defeito, por margem estreita: uma mediana de 2,5
+casos em 20, com o único defeito que observamos em produção pego por uma única
+pergunta, de modo que a adequação é mais bem descrita por essa margem do que
+por um escore de mutação. A adequação relatada varia 22,2 pontos com o
+oráculo; o oráculo mais barato é estritamente dominado por um punhado de
+assertivas, e uma implementação de fidelidade amplamente usada é cega, por
+definição, a fabricações sobre um tópico ausente. E o rigor se paga em
+reexecução, e não em julgamento.
+
+Três direções decorrem disso. A primeira é a replicação em um assistente
+industrial em produção, em que o corpus é normativo e as perguntas vêm dos
+usuários; o nosso próprio sistema anterior é o candidato
+natural~\citep{oliveira2026sast}. A segunda é um critério de adequação do corpus
+que acompanhe o catálogo. A terceira é o próprio problema do oráculo: se a
+avaliação baseada em referência discorda de si mesma em vinte pontos entre
+instrumentos, em duas tarefas independentes, a questão em aberto não é qual
+oráculo adotar, mas o que uma afirmação de correção sobre RAG pode significar
+sem um.
+
+\section*{Declaração sobre o uso de IA generativa no processo de escrita}
+
+Durante a preparação deste trabalho, os autores usaram o Claude Code
+(Anthropic) para implementar o harness de mutação e os scripts de análise sob
+especificação e revisão dos autores, para redigir o relatório de execução do
+estudo a partir do qual partes das Seções~\ref{sec:context}
+a~\ref{sec:design} foram escritas e para auxiliar na redação deste manuscrito.
+Dois modelos locais de pesos abertos foram usados como instrumentos de
+pesquisa, e não como auxílio à escrita: o \code{gemma3:4b} produziu paráfrases
+candidatas para o conjunto de calibração (Seção~\ref{sec:calibration}), e o
+\code{qwen3:8b} redigiu respostas de referência candidatas
+(Seção~\ref{sec:suite}). Os autores executaram todas as campanhas, conferiram
+cada número relatado contra os logs brutos, revisaram e editaram todo o código
+e todo o texto gerados e assumem total responsabilidade pelo conteúdo da
+publicação.
+
+\section*{Contribuições dos autores}
+
+\textbf{Ícaro S. de Oliveira:} Conceitualização, Metodologia, Software,
+Investigação, Curadoria de dados, Análise formal, Escrita -- rascunho original.
+\textbf{Ismayle S. Santos:} Supervisão, Metodologia, Escrita -- revisão e
+edição.
+
+\section*{Declaração de conflito de interesses}
+
+Os autores declaram não ter interesses financeiros concorrentes nem relações
+pessoais conhecidas que possam ter influenciado o trabalho relatado neste
+artigo.
+
+\section*{Financiamento}
+
+Ismayle S. Santos é bolsista de produtividade do Conselho Nacional de
+Desenvolvimento Científico e Tecnológico (CNPq), processo 312173/2025-3. Este
+trabalho não recebeu nenhum outro financiamento específico.
 
 \section*{Disponibilidade dos dados}
 
-O pacote de replicação --- sistema sob teste, corpus com hashes de conteúdo e
-script de reconstrução, suíte de testes, operadores com suas checagens de
-fidelidade, pares de calibração e sua revisão, log bruto de execução, vereditos
-e scripts de análise --- será depositado com DOI sob licença Apache-2.0.
+O pacote de replicação --- o sistema sob teste, o manifesto do corpus com
+hashes de conteúdo e script de reconstrução, a suíte de testes e as suas
+respostas de referência, os 18 operadores de mutação com as suas checagens de
+fidelidade, os pares de calibração e a sua revisão, os logs brutos de execução,
+os vereditos e os scripts de análise --- está disponível em \todo{DOI no
+Zenodo}, sob a licença Apache-2.0.
 
-\bibliographystyle{plainnat}
+\section*{Agradecimentos}
+
+Agradecemos ao CNPq pela bolsa de produtividade concedida a Ismayle S. Santos
+(312173/2025-3).
+
+\bibliographystyle{plainnat-br}
 \bibliography{refes}
 
 \end{document}
