@@ -391,7 +391,8 @@ read that log and decide, independently, whether each case passed.
   box/.style={draw, rounded corners=1.5pt, align=center, inner sep=3pt, minimum height=6mm},
   wide/.style={box, text width=54mm},
   half/.style={box, text width=25mm},
-  flow/.style={-{Latex[length=1.6mm]}, thick}
+  flow/.style={-{Latex[length=1.6mm]}, thick},
+  tag/.style={font=\scriptsize\itshape, anchor=south west, inner sep=1pt}
 ]
 \node[wide] (base) {Baseline: 30 cases $\times$ $N_b = 10$};
 \node[wide, below=of base] (mut) {18 mutants: 30 cases $\times$ $N_m = 5$};
@@ -404,7 +405,7 @@ read that log and decide, independently, whether each case passed.
   {O4 judge\\[1pt] \scriptsize on the modal answer};
 \node[wide, below=9mm of log |- cheap.south] (verd)
   {Verdicts, per oracle and per rigour level};
-\node[wide, below=of verd] (ana)
+\node[box, minimum width=56.1mm, below=of verd] (ana)
   {RQ1 adequacy \quad RQ2 oracle bias \quad RQ3 cost};
 \node[box, dashed, text width=27mm, right=4mm of mut] (S)
   {$\Sset_o$\\[1pt] \scriptsize the cases the baseline passes stably:
@@ -417,13 +418,13 @@ read that log and decide, independently, whether each case passed.
 \draw[flow] (exp) -- (verd);
 \draw[flow] (verd) -- (ana);
 \draw[flow, dashed] (base) -| (S);
-\draw[flow, dashed] (S) -| (ana);
+\draw[flow, dashed] (S.east) -- ++(2mm,0) |- (ana.east);
 \begin{scope}[on background layer]
   \node[fit=(base)(mut)(log), draw=black!40, rounded corners=2pt, inner sep=4pt] (exec) {};
   \node[fit=(cheap)(exp)(verd), draw=black!40, rounded corners=2pt, inner sep=4pt] (judge) {};
 \end{scope}
-\node[font=\scriptsize\itshape, anchor=north west] at (exec.north west) {\ execute};
-\node[font=\scriptsize\itshape, anchor=north west] at (judge.north west) {\ judge};
+\node[tag] at (exec.north west) {execute};
+\node[tag] at (judge.north west) {judge};
 \end{tikzpicture}%
 }
 \caption{Overview of the study. Execution produces one log; four oracles read
@@ -1254,7 +1255,7 @@ baseline is archived, as evidence for the threat (Section~\ref{sec:threatsintern
 
 Smaller corrections are recorded with the cases they affected: the retrieval
 check, tightened from evidence document to page and value, with nine rewordings
-and four accepted gaps (Section~\ref{sec:suite}); a concrete example in the
+of eight questions and four accepted gaps (Section~\ref{sec:suite}); a concrete example in the
 citation rule, whose previous placeholder the generator had copied literally ---
 a rule the baseline cannot satisfy would make P3 equivalent by construction;
 decimal separators and stems in O2 (Section~\ref{sec:o2}); the judge's
@@ -1667,7 +1668,7 @@ from a test without the power to separate five groups of at most four
 operators, and any statement about C4 rests on a single case. The five
 repetitions per mutant are not independent draws: at temperature 0 they differ
 only through the state of the server's cache, which the shuffled order varies
-without randomising, so the measured stability is a lower bound on the
+without randomising, so the measured instability is a lower bound on the
 instability a deployment would see across sessions. Multiple comparisons use
 Holm correction, fixed before collection. The scores are raw, and prior work
 found a substantial gap between raw and coherent scores~\cite{braga2026mutation},
