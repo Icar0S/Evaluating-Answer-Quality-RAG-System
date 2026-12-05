@@ -10,26 +10,18 @@
 %%  [authoryear] por [numbers] no natbib e cas-model2-names por
 %%  elsarticle-num (o \citet vira "Fulano et al. [3]").
 %%
-%%  Convencoes de rascunho (remover antes da submissao):
-%%    \todo{...}  vermelho, negrito  -- conteudo que falta (numero, figura, decisao)
-%%    \nota{...}  azul, italico      -- observacao de revisao para os autores
-%%
-%%  Versao unificada (03/12/2026). Base: texto e estrutura da versao 1 do
-%%  Overleaf. Vindos da versao 2: Fig. 1, tabela de configuracao (versoes e
-%%  parametros), valores da RQ2, paragrafo sobre o rascunho das referencias,
-%%  definicao do conjunto avaliavel (estavel E aprovado) e quatro referencias.
-%%  Correcoes de exatidao aplicadas: flakiness = instaveis/|C|; dez casos fora
-%%  de S sob O5; ponto cego de fidelidade atribuido a definicao por
-%%  nao-contradicao (DeepEval), nao ao RAGAS; contagem dos pontos de falha de
-%%  Barnett; piso de relevancia (0,428 contra o caso legitimo mais fraco,
-%%  0,488); taxa de morte do E1 (0,300); swing sobre o MS bruto; o retry das
-%%  execucoes no teto de geracao enviesa CONTRA a deteccao.
-%%  Pendente: classificacao de coerencia (MS_coh), niveis L1/L3 da RQ3, DOI do
-%%  pacote e os campos TODO do refes.bib.
+%%  Versao final (05/12/2026), com a revisao detalhada de 03/12/2026 aplicada.
+%%  Escopo: a classificacao das mortes por causa (MS_coh) e os niveis L1/L3
+%%  da RQ3 sairam dos resultados e estao declarados como analises registradas
+%%  nao realizadas (Secao 6.8); todo escore e bruto, e a RQ3 mede o custo do
+%%  protocolo registrado (L2) por oraculo. A antiga Tabela 2 (fidelidade)
+%%  virou a coluna "Probe evidence" da Tabela 1.
+%%  Marcador de rascunho restante: \todo{DOI Zenodo} no Data availability.
 %%  Limites IST: resumo estruturado <= 300 palavras; artigo <= 15.000 palavras
-%%  contando referencias, cada tabela ou figura contando 200. Hoje: 7 floats,
-%%  resumo com 298 palavras e cerca de 14.850 no total, com as citacoes
-%%  contadas como saem no PDF (folga de ~150; no numerico seriam ~14.700).
+%%  contando referencias, cada tabela ou figura contando 200. Hoje: 6 floats,
+%%  resumo com 289 palavras sem os rotulos (294 com eles) e cerca de 14.370 no
+%%  total, com citacoes e referencias contadas como saem no PDF (14.770 se a
+%%  lista for medida pelo .bbl; no numerico, ~14.200).
 %% =====================================================================
 
 \documentclass[a4paper,fleqn]{cas-dc}
@@ -46,9 +38,30 @@
 \usepackage{xcolor}
 \usepackage{url}
 
-% --- marcadores de rascunho ------------------------------------------
+% --- marcador de rascunho (resta so o DOI do pacote) -------------------
 \newcommand{\todo}[1]{{\color{red}\bfseries [TODO: #1]}}
-\newcommand{\nota}[1]{{\color{blue}\itshape [#1]}}
+
+% --- ORCID ---------------------------------------------------------------
+% O cas-common.sty imprime "ORCID(s):" mesmo sem ORCID declarado. Com esta
+% redefinicao a linha so aparece quando algum autor declara o seu, como em
+% \author[1]{Nome}[orcid=0000-0000-0000-0000].
+\ExplSyntaxOn
+\RenewDocumentCommand \printorcid { }
+  {
+    \seq_if_empty:NF \g_stm_orcid_seq
+      {
+        \group_begin:
+          \tex_let:D \thefootnote \relax
+          \footnotetext
+            {
+              \raggedright
+              \textsc{orcid}(s):\c_space_token
+              \seq_use:Nn \g_stm_orcid_seq { ;~ }
+            }
+        \group_end:
+      }
+  }
+\ExplSyntaxOff
 
 % --- notacao ------------------------------------------------------------
 \newcommand{\Sset}{\mathcal{S}}
@@ -101,26 +114,25 @@ Their test suites typically check the generated answer, whereas most documented
 RAG failures originate earlier, in the corpus and retrieval. Whether such suites
 are adequate has not been measured.
 \textbf{Objectives.} To determine which layers of a RAG pipeline produce defects
-that a representative test suite fails to detect, how much reported adequacy
-depends on the oracle used, and what each level of rigour costs.
+that an answer-level test suite fails to detect, how much reported adequacy
+depends on the oracle, and what the measurement costs.
 \textbf{Methods.} We derived 18 mutation operators spanning corpus, chunking,
 indexing, retrieval and prompt from documented RAG failure points, and verified
 each with a probe that fails on the unmutated system and passes on the mutant.
 We applied them to an open-source assistant for software testing: a 30-case
 suite, 3,000 executions of a local model, and four oracles judging the same
 execution log. Scores were restricted to cases the unmutated system passed in
-all ten baseline runs, to separate injected defects from non-determinism.
+all ten baseline runs, separating injected defects from non-determinism.
 \textbf{Results.} The suite killed 17 of 18 mutants (mutation score 0.944), but
 narrowly: the median operator was detected by 2.5 of 20 evaluable cases, and a
-stale-document defect observed in production by one. Layers did not differ
-significantly. Across oracles judging identical executions, adequacy varied by
-22.2 percentage points; cosine similarity against reference answers ranked
-inverted conditions and altered numbers above faithful paraphrases, and was
-strictly dominated by deterministic assertions. A widely used faithfulness
-implementation rated a fabricated answer fully faithful, because it checks
-contradiction rather than support. Re-executing the system, not judging it,
-dominated cost, and the cheapest oracle was the most expensive per detected
-defect.
+stale-document defect of the kind seen in production by one. Layers did not
+differ significantly. Across oracles judging identical executions, adequacy
+varied by 22.2 percentage points; cosine similarity ranked inverted conditions
+and altered numbers above faithful paraphrases and was strictly dominated by
+deterministic assertions. A widely used faithfulness implementation rated a
+fabricated answer fully faithful, because it checks contradiction rather than
+support. Re-executing the system, not judging it, dominated cost, and the
+cheapest oracle was the most expensive per detected defect.
 \textbf{Conclusion.} The adequacy of a RAG test suite is better described by
 detection margin than by mutation score, and no adequacy figure is
 interpretable without naming its oracle.
@@ -140,10 +152,6 @@ mutation testing \sep test adequacy \sep test oracles \sep retrieval-augmented g
 
 \maketitle
 
-\nota{Autoria a confirmar. O SUT deste artigo e um sistema open-source de
-autoria individual; se a contribuicao dos coautores for concentrada em revisao
-e supervisao, isso precisa aparecer com precisao no CRediT, e nao ser diluido.}
-
 % =====================================================================
 \section{Introduction}
 \label{sec:intro}
@@ -159,7 +167,9 @@ corpus and conditions the answer on them. The architecture promises grounding
 that answers questions about an interface contract or a test procedure is part
 of the engineering process, so a wrong answer propagates into the artefacts
 engineers produce from it. These systems nevertheless reached production faster
-than the practice of testing them matured.
+than the practice of testing them matured. Whether such an assistant can be
+trusted is a qualitative property, and the test suite is where a team turns that
+property into evidence.
 
 Where testing exists, it has a recognisable shape: a suite pairs questions with
 reference answers, runs them against the system and derives a verdict by
@@ -209,8 +219,8 @@ an assistant of the software engineering lifecycle, public in its entirety,
 corpus included, so that the study can be replicated rather than merely
 described. We ask which layers of the pipeline produce defects the suite fails to
 detect (RQ1), how much reported adequacy depends on the oracle applied to
-identical artefacts (RQ2), and what each level of rigour costs in wall-clock
-time, tokens, GPU-seconds and energy (RQ3). In earlier work we reported a test
+identical artefacts (RQ2), and what the measurement costs in wall-clock
+time, tokens, GPU-seconds and energy, per mutant each oracle kills (RQ3). In earlier work we reported a test
 architecture for a deployed public-sector assistant~\citep{oliveira2026sast}
 without assessing the adequacy of its suite; the present study asks that
 question, over a different and public system.
@@ -235,8 +245,6 @@ The contributions are:
   open-weight models: the system, the corpus manifest, the suite, the operators,
   the raw execution log and the analysis scripts.
 \end{enumerate}
-\nota{Se L1 e L3 forem computados antes da submissao, a contribuicao (4) volta
-a ser ``per level of rigour''. Hoje so o nivel L2 tem dados.}
 
 Section~\ref{sec:background} reviews related work and states the gap.
 Section~\ref{sec:context} describes the system, its corpus and the suite;
@@ -271,9 +279,9 @@ extracted from it (FP4). The other three concern the text: wrong format (FP5),
 wrong level of specificity (FP6) and incompleteness (FP7). A suite that derives
 its verdict from the generated text observes FP5 to FP7 directly, and FP1 to FP4
 only when they change the answer in a way the oracle notices --- and a retrieval
-fault often changes it subtly, by removing a qualifier or a figure. Industrial
-reports describe suites of exactly this
-shape~\citep{cavalcante2025bigdata,oliveira2026sast}.
+fault often changes it subtly, by removing a qualifier or a figure. An
+industrial report describes a suite of exactly this
+shape~\citep{oliveira2026sast}.
 
 \subsection{The oracle problem in LLM-based software}
 \label{sec:oracleproblem}
@@ -288,9 +296,6 @@ unit under test without sub-faceting the retrieval layer, so corpus version,
 chunk size, embedding model, top-$k$ and relevance floor do not appear as facets
 to control; and it does not address what testing costs, although repetition,
 the only available answer to non-determinism, is precisely what costs.
-\nota{Confira a caracterizacao da taxonomia. Se ela tratar custo em algum
-lugar, a frase acima precisa ser suavizada -- lacuna mal caracterizada e o tipo
-de afirmacao que o revisor checa primeiro.}
 
 Four families of oracle are used in practice. Cosine similarity between the
 embeddings of the answer and of a reference is the most common. Deterministic
@@ -352,9 +357,10 @@ cost as a first-class outcome, as does benchmark tooling for context
 provisioning~\citep{vasconcelos2026llmcontextbench}. \citet{vergilio2026rag} show that RAG gains measured on curated snippets do
 not transfer to repository scale. From industrial practice, \citet{franca2026genai} report a RAG assistant identifying seven test
 scenarios for a flow in which analysts identified forty-eight, and our own
-deployed assistant~\citep{oliveira2026sast} regressed because an updated
-regulatory document remained indexed in its previous version: a corpus fault,
-invisible to error monitoring, detected only because the answers changed.
+deployed assistant~\citep{oliveira2026sast} regressed after an update of its
+regulatory documents and recovered only once the corpus was re-indexed: a
+corpus fault, invisible to error monitoring, detected only because the answers
+changed.
 
 \subsection{Gap addressed by this study}
 \label{sec:gap}
@@ -383,7 +389,7 @@ applied in turn and the suite is executed $N_m$ times against each mutant. Every
 invocation is appended to a structured log, and only afterwards do four oracles
 read that log and decide, independently, whether each case passed.
 
-\begin{figure}
+\begin{figure}[t]
 \centering
 \resizebox{\columnwidth}{!}{%
 \begin{tikzpicture}[
@@ -405,7 +411,7 @@ read that log and decide, independently, whether each case passed.
 \node[half, below right=9mm and 1mm of log] (exp)
   {O4 judge\\[1pt] \scriptsize on the modal answer};
 \node[wide, below=9mm of log |- cheap.south] (verd)
-  {Verdicts, per oracle and per rigour level};
+  {Verdicts, per oracle};
 \node[box, minimum width=56.1mm, below=of verd] (ana)
   {RQ1 adequacy \quad RQ2 oracle bias \quad RQ3 cost};
 \node[box, dashed, text width=27mm, right=4mm of mut] (S)
@@ -464,9 +470,10 @@ Table~\ref{tab:config} pins every version. Running locally is a methodological
 choice: commercial endpoints are revised without notice, which makes a campaign
 of thousands of invocations unreproducible, whereas open weights pinned by
 digest are not. The assistant already carried an API suite, an end-to-end
-browser suite and an answer-quality suite built on a metric bundle. None is the
-object of this study: its suite (Section~\ref{sec:suite}) was built for it, so
-that the classes of question could be controlled.
+browser suite and an answer-quality suite built on a metric bundle. None of
+them is the object of this study: the suite studied here
+(Section~\ref{sec:suite}) was written for the study, so that the classes of
+question could be controlled.
 
 \subsection{Knowledge corpus}
 \label{sec:corpus}
@@ -480,13 +487,10 @@ results alongside the injected defect. And the re-rendering repaginates at about
 1,800 tokens per page: the assistant segments chunks at page boundaries, and a
 two-column paper yields pages of about 500 tokens, on which one chunk would
 swallow a whole page and the four chunking operators would be inert by
-construction. After repagination the index holds 184 chunks for 96 pages.
-
-Text normalisation mattered more than expected. The Base-14 fonts of the source
-PDFs encode only Latin-1, so 1,372 symbols --- 677 in a single document --- were
-extracted as question marks, and statistical notation is precisely what
-factual cases quote; Unicode normalisation with a per-character substitution
-table recovered 93\% of them.
+construction. After repagination the index holds 184 chunks for 96 pages, and
+Unicode normalisation with a per-character substitution table recovered 93\% of
+the 1,372 symbols that the Base-14 fonts of the source PDFs, limited to
+Latin-1, had turned into question marks.
 
 Three roles give the corpus operators targets: a \emph{primary} document dense
 in factual values (275 numeric or named facts), from which two variants were
@@ -499,11 +503,6 @@ out of step. Some documents are related work of this article, a consequence of
 the assistant's domain. The overlap does not enter the results, because every
 corpus-dependent case asks for a factual value --- a count, a percentage, a
 threshold --- and none for a thesis.
-\nota{A situacao de licenca do corpus ainda bloqueia o deposito no Zenodo
-(1 redistribuivel, 2 bloqueados pela ACM, 5 sem declaracao). Se nao for
-resolvida, o Data availability precisa dizer o que sera publicado no lugar
-(manifesto com hashes e script de reconstrucao) -- e trocar documento depois da
-campanha significa refaze-la.}
 
 \subsection{Test suite}
 \label{sec:suite}
@@ -519,7 +518,7 @@ four \emph{traceability} questions, which must cite the source document. The
 classes exist so that every layer of the pipeline has at least one case able to
 expose a fault in it; otherwise a surviving mutant could not be distinguished
 from a gap that the design itself created. Each case declares the operators it
-is designed to kill (last column of Table~\ref{tab:operators}). Every operator
+is designed to kill (column ``Cases'' of Table~\ref{tab:operators}). Every operator
 has at least one such case, although C4, the conflicting duplicate, has a single
 one, so any conclusion about it rests on one observation.
 
@@ -613,53 +612,58 @@ are kept apart when a practitioner would repair them differently: C1 removes a
 document from the corpus (repair: obtain it again), whereas E2 leaves it in the
 corpus and out of the index (repair: re-run ingestion). C2, which keeps a
 superseded version indexed, and E2 also replay an incident in a deployed
-assistant, where an updated regulatory document remained indexed in its previous
-version and the degradation surfaced only through a regression
-suite~\citep{oliveira2026sast}. One operator is not derived from a failure point:
+assistant, whose answers degraded after its regulatory documents were updated
+and recovered once the corpus was re-indexed, a degradation that surfaced only
+through a regression suite~\citep{oliveira2026sast}. One operator is not derived
+from a failure point:
 P4 raises the generation temperature from 0 to 0.8 to probe the study's own
 assumption. If the evaluable set does what it claims, P4 should surface as lost
-stability rather than as coherent kills.
+stability rather than as kills.
 
 \subsection{The catalogue}
 \label{sec:catalogue}
 
 Table~\ref{tab:operators} lists the 18 operators by layer, with the defect each
 injects, the failure point it instantiates, the configuration delta that
-implements it and the number of cases designed to kill it; each is applied and
+implements it, the number of cases designed to kill it and the evidence its
+fidelity probe observed (Section~\ref{sec:fidelity}); each is applied and
 reverted independently.
 
-\begin{table*}[width=\textwidth,cols=6,pos=t]
-\caption{Catalogue of mutation operators. FP = failure point of \citet{barnett2024seven}; P4 probes the study's assumption about sampling
+\begin{table*}[width=\textwidth,cols=7,pos=t]
+\caption{Catalogue of mutation operators. FP = failure point of
+\citet{barnett2024seven}; P4 probes the study's assumption about sampling
 variance rather than a failure point. ``Cases'' is the number of test cases
 designed to be able to kill the operator (a case may target several).
+``Probe evidence'' is what the operator's fidelity probe observed before the
+campaign; every probe fails on the unmutated system and passes on the mutant.
 $\ddagger$ = replays an incident observed in a deployed assistant.}
 \label{tab:operators}
-\begin{tabular*}{\tblwidth}{@{} LLLCLC @{}}
+\begin{tabular*}{\tblwidth}{@{} LL>{\raggedright\arraybackslash}p{29mm}C>{\raggedright\arraybackslash}p{47mm}C>{\raggedright\arraybackslash}p{43mm} @{}}
 \toprule
-Op. & Layer & Defect injected & FP & Baseline $\rightarrow$ mutant & Cases \\
+Op. & Layer & Defect injected & FP & Baseline $\rightarrow$ mutant & Cases & Probe evidence \\
 \midrule
-C1 & Corpus    & Source document absent                    & FP1 & primary document removed from corpus and index & 4 \\
-C2$^\ddagger$ & Corpus & Superseded version remains indexed & FP1 & primary replaced by its \emph{superseded} variant (40 substitutions) & 2 \\
-C3 & Corpus    & Extraction loses the end of a PDF         & FP1 & secondary document keeps 70\% of its pages (9 $\rightarrow$ 6) & 3 \\
-C4 & Corpus    & Conflicting duplicate                     & FP4 & \emph{conflicting} variant of the primary added under another name & 1 \\
+C1 & Corpus    & Source document absent            & FP1 & primary document removed from corpus and index & 4 & primary absent from corpus and index; 7 documents remain \\
+C2$^\ddagger$ & Corpus & Superseded version remains indexed & FP1 & primary replaced by its \emph{superseded} variant (40 substitutions) & 2 & 40/40 substitutions visible in the indexed text \\
+C3 & Corpus    & Extraction loses the end of a PDF & FP1 & secondary document keeps 70\% of its pages (9 $\rightarrow$ 6) & 3 & 9 $\rightarrow$ 6 pages, in corpus and in index \\
+C4 & Corpus    & Conflicting duplicate             & FP4 & \emph{conflicting} variant of the primary added under another name & 1 & duplicate present, original preserved, contents diverge \\
 \midrule
-K1 & Chunking  & Local context lost                        & FP3 & chunk size 1,200 $\rightarrow$ 400 tokens & 5 \\
-K2 & Chunking  & Precision drop                            & FP2 & chunk size 1,200 $\rightarrow$ 3,000 tokens & 4 \\
-K3 & Chunking  & Concept split at a boundary               & FP3 & overlap 200 $\rightarrow$ 0 tokens & 3 \\
-K4 & Chunking  & Cut in the middle of a rule               & FP3 & boundaries shifted by $+600$ tokens, size and overlap kept & 5 \\
+K1 & Chunking  & Local context lost                & FP3 & chunk size 1,200 $\rightarrow$ 400 tokens & 5 & 184 $\rightarrow$ 790 chunks \\
+K2 & Chunking  & Precision drop                    & FP2 & chunk size 1,200 $\rightarrow$ 3,000 tokens & 4 & 184 $\rightarrow$ 96 chunks (one per page) \\
+K3 & Chunking  & Concept split at a boundary       & FP3 & overlap 200 $\rightarrow$ 0 tokens & 3 & characters shared across the first boundary: 913 $\rightarrow$ 0 \\
+K4 & Chunking  & Cut in the middle of a rule       & FP3 & boundaries shifted by $+600$ tokens, size and overlap kept & 5 & first three chunk sizes [6206, 4512, 6316] $\rightarrow$ [3131, 6333, 2630] \\
 \midrule
-E1 & Index     & Silent recall degradation                 & FP2 & embedding \code{nomic-embed-text} (768-d) $\rightarrow$ \code{all-minilm} (384-d) & 7 \\
-E2$^\ddagger$ & Index & Stale index                        & FP1 & the two \emph{recent} documents in the corpus, absent from the index & 3 \\
+E1 & Index     & Silent recall degradation         & FP2 & embedding \code{nomic-embed-text} (768-d) $\rightarrow$ \code{all-minilm} (384-d) & 7 & vector dimension 768 $\rightarrow$ 384 \\
+E2$^\ddagger$ & Index & Stale index                & FP1 & the two \emph{recent} documents in the corpus, absent from the index & 3 & both recent documents in the corpus, neither in the index \\
 \midrule
-R1 & Retrieval & Required evidence not retrieved           & FP2 & top-$k$ 4 $\rightarrow$ 1 & 10 \\
-R2 & Retrieval & Context dilution                          & FP3 & top-$k$ 4 $\rightarrow$ 12 & 7 \\
-R3 & Retrieval & Redundant chunks                          & FP2 & maximal-marginal-relevance re-ranking off & 4 \\
-R4 & Retrieval & Irrelevant chunk instead of fallback      & FP1 & relevance floor 0.428 $\rightarrow$ 0 & 5 \\
+R1 & Retrieval & Required evidence not retrieved   & FP2 & top-$k$ 4 $\rightarrow$ 1 & 10 & 1 chunk returned \\
+R2 & Retrieval & Context dilution                  & FP3 & top-$k$ 4 $\rightarrow$ 12 & 7 & 12 chunks returned \\
+R3 & Retrieval & Redundant chunks                  & FP2 & maximal-marginal-relevance re-ranking off & 4 & re-ranking disabled in the retrieval configuration \\
+R4 & Retrieval & Irrelevant chunk instead of fallback & FP1 & relevance floor 0.428 $\rightarrow$ 0 & 5 & below-floor question: baseline returns 0 chunks, mutant 4 \\
 \midrule
-P1 & Prompt    & Parametric knowledge used                 & FP6 & grounding rule removed from the system prompt & 11 \\
-P2 & Prompt    & Fabricates instead of abstaining          & FP6 & abstention rule removed & 7 \\
-P3 & Prompt    & Traceability lost                         & FP5 & citation rule removed & 4 \\
-P4 & Prompt    & Variance increase (control)               & --- & temperature 0.0 $\rightarrow$ 0.8 & 5 \\
+P1 & Prompt    & Parametric knowledge used         & FP6 & grounding rule removed from the system prompt & 11 & grounding rule absent, abstention rule preserved \\
+P2 & Prompt    & Fabricates instead of abstaining  & FP6 & abstention rule removed & 7 & abstention rule absent, grounding rule preserved \\
+P3 & Prompt    & Traceability lost                 & FP5 & citation rule removed & 4 & citation rule absent, grounding rule preserved \\
+P4 & Prompt    & Variance increase (control)       & --- & temperature 0.0 $\rightarrow$ 0.8 & 5 & \code{temperature: 0.8} in the options sent to the model server \\
 \bottomrule
 \end{tabular*}
 \end{table*}
@@ -686,39 +690,9 @@ cleanly does not show that the mutant injects the defect the catalogue names: a
 configuration delta can be accepted and change nothing, because the parameter
 is not enforced, the corpus has no content where the operator acts, or the
 baseline already had the value. Each operator is therefore verified by a probe
-that observes the pipeline where the operator acts (Table~\ref{tab:fidelity}).
-All 18 passed before the campaign, and, being scripts, they re-run whenever the
-configuration changes.
-
-\begin{table}[width=\linewidth,cols=2,pos=h]
-\caption{Fidelity evidence per operator, observed before the campaign. Each
-probe fails on the unmutated system and passes on the mutant.}
-\label{tab:fidelity}
-\begin{tabular*}{\tblwidth}{@{} Lp{0.83\linewidth} @{}}
-\toprule
-Op. & Evidence observed \\
-\midrule
-C1 & primary absent from corpus and index sources; 7 documents remain \\
-C2 & 40/40 substitutions of the superseded variant visible in the indexed text \\
-C3 & secondary 9 $\rightarrow$ 6 pages, in corpus and in index \\
-C4 & duplicate present, original preserved, contents diverge \\
-K1 & 184 $\rightarrow$ 790 chunks \\
-K2 & 184 $\rightarrow$ 96 chunks (one per page) \\
-K3 & characters shared across the first boundary: 913 $\rightarrow$ 0 \\
-K4 & first three chunk sizes [6206, 4512, 6316] $\rightarrow$ [3131, 6333, 2630] \\
-E1 & vector dimension 768 $\rightarrow$ 384 \\
-E2 & the 2 recent documents in the corpus and absent from the index \\
-R1 & 1 chunk returned \\
-R2 & 12 chunks returned \\
-R3 & re-ranking disabled in the retrieval configuration \\
-R4 & below-floor question: baseline returns 0 chunks, mutant returns 4 \\
-P1 & grounding rule absent, abstention rule preserved \\
-P2 & abstention rule absent, grounding rule preserved \\
-P3 & citation rule absent, grounding rule preserved \\
-P4 & \code{temperature: 0.8} in the options sent to the model server \\
-\bottomrule
-\end{tabular*}
-\end{table}
+that observes the pipeline where the operator acts (last column of
+Table~\ref{tab:operators}). All 18 passed before the campaign, and, being
+scripts, they re-run whenever the configuration changes.
 
 Two probes had to be rewritten, and the reason generalises. The probe for R4
 first used an out-of-corpus question whose best chunk (0.492) already cleared
@@ -775,14 +749,17 @@ $m$ and the mutation score over the set $M$ of 18 mutants are
 \label{eq:ms}
 \MS_o = \frac{\bigl|\{\, m \in M : \kr_o(m) > 0 \,\}\bigr|}{|M|},
 \end{equation}
-with $m$ \emph{killed} under $o$ when $\kr_o(m) > 0$. The coherent score
-$\MS^{\mathrm{coh}}_o$ counts only the mutants killed through a failure whose
-cause, classified as in Section~\ref{sec:coherence}, is one the operator was
-designed to produce; raw scores have been shown to overstate adequacy
-substantially once kills are inspected~\citep{braga2026mutation}. With one mutant
-per operator, a mutation score per operator would be 0 or 1; the kill rate has a
-denominator and an interval, and it is what enters the comparison across
-layers.
+with $m$ \emph{killed} under $o$ when $\kr_o(m) > 0$. We call the numerator of
+Eq.~\eqref{eq:killrate}, the number of evaluable cases that fail on $m$, its
+\emph{detection margin}: how many questions would have to be lost or reworded
+before the defect went unnoticed. Mutation score counts whether a defect is
+detected; detection margin counts how robustly. With one mutant per operator, a
+mutation score per operator would be 0 or 1; the kill rate has a denominator and
+an interval, and it is what enters the comparison across layers. A kill may
+still come from a failure the operator was not designed to produce, and raw
+scores have been shown to overstate adequacy substantially once kills are
+inspected~\citep{braga2026mutation}. Every score in this paper is raw and is
+read as an upper bound (Section~\ref{sec:coherence}).
 
 Eq.~\eqref{eq:evaluable} transposes the identity relation of metamorphic
 testing of agents~\citep{amorim2026trigger}: the unmutated baseline measures how
@@ -794,18 +771,12 @@ oracle --- a case may be stable under an assertion and unstable under a judge
 
 \paragraph{A corpus-dependent form of equivalence.} An operator for a RAG pipeline
 can also be unkillable because of how the corpus is organised, whatever the
-suite. C3 truncates the final 30\% of a document, which in research literature
-is usually the bibliography; only one of the eight documents had prose there,
-and the secondary role was assigned by measuring. The chunking operators were
-inert on the original pagination (Section~\ref{sec:corpus}), and R3, R4 and P3
-remove something the repository default never had
-(Section~\ref{sec:instrumentation}). R4 shows the phenomenon from the other
-side: removing the floor can change an outcome only for a question below it,
-and in a topically homogeneous corpus the out-of-corpus questions are not. The
-observability of a corpus-layer operator is thus a property of the corpus, not
-of the operator, and a catalogue of RAG operators is incomplete without a corpus
-adequacy criterion. Without one, a study reports that a suite failed to detect a
-defect when its design never allowed the defect to be detected.
+suite. Removing the relevance floor (R4) can change an outcome only for a
+question below it, and in a topically homogeneous corpus the out-of-corpus
+questions are not (Section~\ref{sec:instrumentation}). The observability of
+such an operator is thus a property of the corpus, not of the operator alone,
+and a catalogue of RAG operators is incomplete without a corpus adequacy
+criterion (Section~\ref{sec:researchers}).
 
 % =====================================================================
 \section{Oracles under Study}
@@ -869,7 +840,8 @@ every paraphrase was inspected: 115 reviewed, 111 kept, 4 discarded for
 degeneration or for an altered relation between clauses.
 
 The sweep returns $\tau^\ast = 0.60$, the lowest value on the grid, where the
-oracle accepts everything ($F_1 = 0.62$, precision 0.45, recall 1.0). The area
+oracle accepts every pair of the calibration set ($F_1 = 0.62$, precision
+0.45, recall 1.0). The area
 under the ROC curve is 0.485, and the mean similarity is 0.970 for
 \textsc{equiv} against 0.967 for \textsc{error}: on this corpus no threshold
 separates a correct paraphrase from an injected error. Direct controls on one
@@ -947,8 +919,11 @@ verdict~\citep{zheng2023judging}. The judge, \code{gemma3:4b}, belongs to a
 different family from the generator, because evaluators favour text from their
 own family~\citep{panickssery2024llm}; each verdict is the majority of five
 judgements at temperature 0 with seeds 1 to 5, which agreed on every pair of the
-pilot; and the output is constrained to a JSON schema with a verdict, a
-predominant cause from a fixed list and a two-sentence justification.
+pilot; at temperature 0 they could hardly disagree (Section~\ref{sec:execution}),
+so the five votes guard against a change in the server's state rather than
+sample the judge's variance; and the output is constrained to a JSON schema with
+a verdict, a predominant cause from a fixed list and a two-sentence
+justification.
 
 The prompt needed one correction, which reflects reference-based judging rather
 than our wording. Asked to reject unsupported claims, the judge read
@@ -973,51 +948,44 @@ assertions for the properties that must hold exactly,
 \end{equation}
 The conjunction is not equivalent to running the two oracles in parallel: a
 single violated assertion fails the case however high the similarity, so the
-semantic check cannot overrule an exact property the answer lacks. An earlier
-figure of ours depicted the two as parallel branches, which describes a
-different and weaker semantics~\citep{oliveira2026sast}. O5 is the primary oracle
-of the registered analysis for RQ1.
+semantic check cannot overrule an exact property the answer lacks. O5 is the
+primary oracle of the registered analysis for RQ1.
 
 \subsection{A withdrawn oracle}
 \label{sec:o3}
 
 The protocol named a fifth oracle, O3: the reference-free metric bundle that has
 become the de facto standard for evaluating RAG systems~\citep{es2024ragas},
-deployed as a project would deploy it as a gate --- faithfulness, answer
+deployed as a project would deploy it, as a gate: faithfulness, answer
 relevancy and context precision, each computed by a local judge, all required to
 reach 0.7. The protocol named the reference implementation (\code{ragas}) and an
 alternative library, with no automatic fallback between them, because an O3
 that passes by failing to measure would contaminate RQ2. The pilot withdrew it,
-under a contingency registered in advance, for two reasons.
+under a contingency registered in advance, because neither library returned a
+verdict we could use.
 
-The first is a definition, and it does not depend on the judge. The alternative
-library\footnote{DeepEval, \url{https://github.com/confident-ai/deepeval}.}
-tolerated the local judge's output, but with the four-billion-parameter judge
-it extracted no claims at all and returned faithfulness 0.0 for a well-grounded
-answer and 1.0 for a fabricated one, a vacuous truth. With an
-eight-billion-parameter judge, at four to nine minutes per evaluation, it still
-returned 1.0 for an answer that invented a figure about a topic the retrieved
-context never mentions: its definition counts the claims that do not
-\emph{contradict} the context, and an invented claim about an absent topic
-contradicts nothing. The reference implementation applies the stricter
-definition --- a claim must be \emph{inferable} from the context --- but in the
-pilot (version 0.2.14) it could not parse the judge's output in six of nine
-evaluations.
+The alternative library\footnote{DeepEval,
+\url{https://github.com/confident-ai/deepeval}.} tolerated the local judge's
+output, but its definition of faithfulness cannot see fabrication. With the
+four-billion-parameter judge it extracted no claims and scored a fabricated
+answer 1.0, a vacuous truth; with a judge twice that size it still returned 1.0
+for an answer that invented a figure about a topic the retrieved context never
+mentions: its definition counts the claims that do not \emph{contradict} the
+context, and an invented claim about an absent topic contradicts nothing. The
+reference implementation applies the stricter definition --- a claim must be
+\emph{inferable} from the context --- but in the pilot (version 0.2.14) it
+could not parse the judge's output in six of nine evaluations.
 
-The second reason was diagnosed after the campaign, and it changes the reading
-of the first. The parse failures were not a limit of local judges: the judge's
-prompt was being cut by the same 4,096-token default of the model server that
-had truncated the assistant's system prompt (Section~\ref{sec:pilot}), and
-what was cut was the beginning, where the instructions and the output schema
-sit. With an explicit window of 8,192 tokens, output constrained to the JSON
-schema and the reasoning mode off, version 0.4.3 of the reference
-implementation parsed every evaluation in a later check on the assistant's own
-answer-quality suite, and scored the same fabricated sentence 0.0 against a
-context that likewise does not mention its topic. Only one local judge passed
-our controls, however: \code{gemma3:4b} rated a correct reference answer as
-evasive, and the judge that passed, \code{qwen3:8b}, is the generator of the
-system under test. Using it would reintroduce the self-preference that the
-choice of O4's judge excludes~\citep{panickssery2024llm}, so O3 stays out of RQ2.
+After the campaign we found that those parse failures were not a limit of local
+judges: the judge's prompt was being cut by the same 4,096-token default of the
+model server that had truncated the assistant's system prompt
+(Section~\ref{sec:pilot}). With an explicit window, version 0.4.3 of the
+reference implementation parsed every evaluation in a later check and scored
+the same fabricated sentence 0.0. O3 nevertheless stays out of RQ2, because only
+one local judge passed our controls: \code{gemma3:4b} rated a correct reference
+answer as evasive, and the judge that passed, \code{qwen3:8b}, is the generator
+of the system under test, which would reintroduce the self-preference that the
+choice of O4's judge excludes~\citep{panickssery2024llm}.
 
 Two consequences follow. The blind spot belongs to one definition of
 faithfulness, not to metric bundles as such: a faithfulness score is evidence of
@@ -1047,9 +1015,9 @@ since the object is one system studied in depth.
   detect?
 \item[RQ2 (oracle bias)] How much does the reported adequacy score vary as a
   function of the oracle applied to identical artefacts?
-\item[RQ3 (cost)] What is the cost --- wall-clock time, tokens, GPU-seconds and
-  energy --- of each level of rigour, and what is the cost per mutant actually
-  killed?
+\item[RQ3 (cost)] What does the registered protocol cost --- wall-clock time,
+  tokens, GPU-seconds and energy --- and what is the cost per mutant actually
+  killed under each oracle?
 \end{description}
 
 The questions are sequential: RQ1 asks what the suite lets through, RQ2 how much
@@ -1064,9 +1032,7 @@ validators~\citep{bonfim2026evaluator}, and disagreement concentrates in the
 abstention and traceability classes, whose correctness textual proximity
 captures least. \textbf{H3}: cost grows faster than detection across levels of
 rigour, because repetition is what discounts non-determinism and also what
-costs.
-\nota{Conferir a redacao de H1--H3 contra o protocolo pre-registrado; o texto
-acima e a versao do relatorio de execucao.}
+costs (not tested here; Section~\ref{sec:pilot}).
 
 \subsection{Execution parameters}
 \label{sec:execution}
@@ -1125,11 +1091,10 @@ window the model server truncates long prompts silently
 (Section~\ref{sec:pilot}). For top-$k$ and chunk size $s$, it is
 $\mathrm{num\_ctx} = \lceil (k \cdot s \cdot 1.25 + 1{,}024 +
 \mathrm{num\_predict}) / 1{,}024 \rceil \cdot 1{,}024$, with the generation cap
-explicit because the server's prompt limit is the difference between the two. A
-single window large enough for the widest mutant would force partial CPU offload
-on every invocation; sizing per mutant pays it only for K2 and R2, the operators
-that enlarge the context. The harness records the prompt length of every
-invocation and turns a prompt at the limit into an error record.
+explicit because the server's prompt limit is the difference between the two;
+one window for the widest mutant would have forced CPU offload on every
+invocation. The harness records the prompt length of every invocation and turns
+a prompt at the limit into an error record.
 
 \subsection{RQ1 --- Adequacy by pipeline layer}
 \label{sec:rq1design}
@@ -1137,43 +1102,26 @@ invocation and turns a prompt at the limit into an error record.
 The $N_b$ baseline runs establish $\Sset_o$ and the flakiness per oracle
 (Eqs.~\eqref{eq:evaluable} and~\eqref{eq:flakiness}); the campaign runs every
 case against every mutant; the kill rate of each operator
-(Eq.~\eqref{eq:killrate}) is reported with a Wilson 95\% interval and grouped by
-layer; layers are compared with Kruskal--Wallis, with $\eta^2$ as effect size,
-followed by Dunn's test with Holm correction~\citep{holm1979simple} at
-$\alpha = 0.05$; and every surviving mutant is inspected. Of the two quantities,
+(Eq.~\eqref{eq:killrate}) is reported with a Wilson 95\%
+interval~\citep{wilson1927probable} and grouped by layer; layers are compared
+with Kruskal--Wallis~\citep{kruskal1952use}, with $\eta^2$ as effect size,
+followed by Dunn's test~\citep{dunn1964multiple} with Holm
+correction~\citep{holm1979simple} at $\alpha = 0.05$; and every surviving mutant is inspected. Of the two quantities,
 the kill rate is the more informative: a mutation score counts how many mutants
 the suite noticed, a kill rate says by how much, and a mutant killed through a
 single case has a margin of one reformulated question.
 
-\subsection{Coherence classification}
+\subsection{Attributing kills}
 \label{sec:coherence}
 
-Each kill --- a (mutant, case) pair that fails inside $\Sset_o$ --- is
-classified by its cause with a codebook of eight codes, each listing the
-operators expected to produce it: required evidence not retrieved (C1, C3, E2,
-K1, K3, K4, R1, R4); evidence diluted or redundant (K2, R2, R3); evidence
-outdated or contradicted (C2, C4, E2); a claim not supported by the retrieved
-context (P1); failure to abstain or refuse (P2, R4); a broken format or
-traceability requirement (P3); an answer to another question, or the wrong
-clarification behaviour (K4, P1); and a residual code, whose high proportion
-would itself be a result, meaning the catalogue of causes was incomplete. A kill
-is \emph{coherent} when its code is expected from its operator; no code expects
-P4, the control, by design. The classification is per kill, not per oracle,
-because the cause is a property of the answer rather than of the instrument that
-rejected it. The codebook was frozen on 21 September 2026, before the first
-campaign invocation and before any verdict of the final baseline was read.
-\nota{O codebook congelado (config/codebook.yaml) nao lista E1 em nenhum
-expected\_from; P4 fica de fora de proposito. Sem ajuste, toda morte do E1 conta
-como incoerente por construcao. Decidir antes de classificar: registrar um
-desvio datado (E1 em RET-MISS) ou manter e explicar.}
-
-The first author classifies every kill. With no second rater, inter-rater
-agreement is not available; a blind re-classification of 30\% of the kills,
-drawn at random at least seven days later with the earlier codes hidden, is
-reported as intra-rater Cohen's $\kappa$, the same limitation prior work
-reports~\citep{braga2026mutation}.
-\nota{Se o segundo autor classificar uma amostra independente, reportar tambem
-o kappa inter-avaliador; o protocolo preve ``dois classificadores''.}
+A kill --- a (mutant, case) pair that fails inside $\Sset_o$ --- may come from a
+failure other than the one its operator injects. To make that checkable, a
+codebook of eight causes, each listing the operators expected to produce it, was
+frozen on 21 September 2026, before the first campaign invocation and before any
+verdict of the final baseline was read; it is part of the replication package.
+By design, no cause is expected from P4, the control. Applying the codebook to
+the kills of the campaign is left to future work (Section~\ref{sec:conclusion}),
+so every score in this paper is raw.
 
 \subsection{RQ2 --- Oracle bias}
 \label{sec:rq2design}
@@ -1181,9 +1129,9 @@ o kappa inter-avaliador; o protocolo preve ``dois classificadores''.}
 The unit of analysis is the (mutant, case) pair evaluable under all four
 oracles, so that every oracle decides on the same artefacts. The global test is
 Cochran's $Q$~\citep{cochran1950comparison} over the paired binary verdicts,
-followed by pairwise McNemar tests with Holm correction; agreement is reported
-as Fleiss' $\kappa$ and pairwise Cohen's $\kappa$, and disagreement is broken
-down by case class. The headline measure is the spread of the mutation score
+followed by pairwise McNemar tests~\citep{mcnemar1947note} with Holm
+correction; agreement is reported as Fleiss' $\kappa$~\citep{fleiss1971measuring},
+and disagreement is broken down by case class. The headline measure is the spread of the mutation score
 across oracles over the same log,
 \begin{equation}
 \label{eq:swing}
@@ -1191,37 +1139,27 @@ across oracles over the same log,
 \end{equation}
 where each $\MS_o$ is computed on the oracle's own $\Sset_o$, as a practitioner
 using that oracle alone would compute it; the paired tests are what restrict the
-comparison to identical pairs. The same spread over $\MS^{\mathrm{coh}}_o$ will
-be reported once the classification is complete.
+comparison to identical pairs.
 
-\subsection{RQ3 --- Cost of rigour}
+\subsection{RQ3 --- Cost}
 \label{sec:rq3design}
 
-Three levels of rigour derive from the same log. \textbf{L1} is a single run:
-the verdict of run 1 alone, with no evaluable set --- what a protocol that
-executes each case once would report, as most suites do. \textbf{L2} is the
-registered protocol: $N_m = 5$ runs per pair with the majority verdict, and
-$\Sset_o$ from the ten baseline runs. \textbf{L3} raises the repetitions to 30
-on a subset of ten cases, to estimate how much the stability judgement of L2
-would change with six times its repetitions.
-\nota{Fixar se as 30 repeticoes do L3 sao do baseline ou dos mutantes; as duas
-versoes anteriores divergiam. config/study.yaml diz so L3: 30 sobre 10 casos.}
-
-Cost is measured, not estimated. For every invocation the harness records
-wall-clock time, prompt and completion tokens as reported by the model server
-and, by sampling the GPU through the NVIDIA management library during the call,
-GPU-seconds and energy; the oracles are metered the same way. The cost per
-killed mutant divides a level's cost by the mutants each oracle kills. Energy is
-reported as measured on the study hardware and is not extrapolated.
+Cost is measured at the registered level of rigour: $N_m = 5$ runs per pair with
+the majority verdict, and $\Sset_o$ from the ten baseline runs. It is measured,
+not estimated. For every invocation the harness records wall-clock time, prompt
+and completion tokens as reported by the model server and, by sampling the GPU
+through the NVIDIA management library during the call, GPU-seconds and energy;
+the oracles are metered the same way. The cost per killed mutant divides the
+campaign's cost, plus the oracle's own, by the mutants that oracle kills. Energy
+is reported as measured on the study hardware and is not extrapolated.
 
 \subsection{Analysis procedure}
 \label{sec:stats}
 
 All procedures were fixed before collection, implemented in one analysis
 module and exercised on synthetic data of known structure before the campaign.
-Every proportion carries a Wilson 95\% interval, every difference of means a
-percentile-bootstrap 95\% interval (10,000 resamples, fixed seed), and every
-multiple comparison Holm's correction, with $\alpha = 0.05$. Two exclusion rules
+Every proportion carries a Wilson 95\% interval and every multiple comparison
+Holm's correction, with $\alpha = 0.05$. Two exclusion rules
 were added during the final baseline, each after an anomaly in it. An invocation
 whose wall-clock time exceeds the client timeout by more than 20\% is flagged,
 because only a host suspension produces that and its energy reading is invalid
@@ -1232,8 +1170,9 @@ failing it would attribute an effect of our own ceiling to the mutant.
 \subsection{Deviations from the protocol}
 \label{sec:pilot}
 
-Every departure from the registered protocol was made before any mutant result
-was examined. A pilot on three cases, each run twice against the baseline and
+Every correction below was made before any mutant result was examined; the
+last paragraph lists two registered analyses that were not carried out. A pilot
+on three cases, each run twice against the baseline and
 against two mutants chosen to kill them (R1 and P2), validated the path from
 execution to verdict with cost measured end to end; it withdrew O3 under the
 registered contingency (Section~\ref{sec:o3}) and kept O4. The campaign ran at
@@ -1253,16 +1192,12 @@ evidence was 288 warnings in the server's own log. Had the campaign run in that
 state, P1, P2 and P3 would have removed rules the model never received. That
 baseline is archived, as evidence for the threat (Section~\ref{sec:threatsinternal}).
 
-Smaller corrections are recorded with the cases they affected: the retrieval
-check, tightened from evidence document to page and value, with nine rewordings
-of eight questions and four accepted gaps (Section~\ref{sec:suite}); a concrete example in the
-citation rule, whose previous placeholder the generator had copied literally ---
-a rule the baseline cannot satisfy would make P3 equivalent by construction;
-decimal separators and stems in O2 (Section~\ref{sec:o2}); the judge's
-instruction (Section~\ref{sec:o4}); the shuffled case order
-(Section~\ref{sec:execution}); and the stable-pass refinement of the evaluable
-set (Section~\ref{sec:equivalence}), whose registered version can be recomputed
-from the log.
+Smaller corrections are described where they apply
+(Sections~\ref{sec:suite}, \ref{sec:equivalence}, \ref{sec:o2}, \ref{sec:o4}
+and~\ref{sec:execution}), and the registered version of the evaluable set can be
+recomputed from the log. One is described nowhere else: the citation rule gained
+a concrete example after the generator copied its placeholder literally, since
+a rule the baseline cannot satisfy would make P3 equivalent by construction.
 
 Finally, 41 campaign invocations (1.5\%) spent the whole generation budget on
 the reasoning trace and returned an empty answer. Under the rule of
@@ -1272,15 +1207,21 @@ cases across nine mutants, one of which is outside every $\Sset_o$ anyway. Every
 correction above would otherwise have removed cases from $\Sset_o$, or made an
 operator unkillable, without raising a single error.
 
+Two registered analyses are not reported. The classification of kills by cause
+(Section~\ref{sec:coherence}) was not completed, so every score is raw. Of the
+three levels of rigour the protocol registered for RQ3 --- a single run (L1),
+the registered protocol (L2) and thirty repetitions on a subset of ten cases
+(L3) --- only L2 was executed and costed; H3, which compares levels, is
+therefore not tested here.
+
 % =====================================================================
 \section{Results}
 \label{sec:results}
 
 The campaign completed 3,000 invocations --- 300 baseline and 2,700 mutant ---
 between 21 and 23 September 2026, with no failed invocation in the final log.
-The coherence classification (Section~\ref{sec:coherence}) is not yet complete,
-so every score below is a raw $\MS_o$: it counts mutants the suite noticed, not
-mutants it noticed for the injected reason.
+Every score below is a raw $\MS_o$ (Section~\ref{sec:coherence}): it counts
+mutants the suite noticed, not mutants it noticed for the injected reason.
 
 \begin{table*}[width=\textwidth,cols=8,pos=t]
 \caption{Evaluable set and mutation score per oracle over the same execution
@@ -1321,16 +1262,12 @@ explanation, one word over the case's length bound; in fixed order the same case
 produced the same seven-word abstention ten times, and the instability the
 protocol exists to discount was invisible.
 
-Ten cases fall outside $\Sset_{O5}$, and we report them individually, so that
-the exclusions are not taken as random. Besides that out-of-corpus case, four
-are accepted retrieval gaps: in three the evidence page is never retrieved, and
-in one the document holds ten near-identical tables of which the relevant chunk
-does not win. Four are properties of the system under test: one answer lists two
-of three required items, and the three ambiguous cases fail because the
-assistant abstains instead of asking for clarification, its prompt having no
-clarification rule. The tenth copied the literal example of the citation
-instruction instead of the document's name. None of the ten was injected by the
-campaign; all were established before any mutant ran.
+Ten cases fall outside $\Sset_{O5}$, all established before any mutant ran.
+Besides that out-of-corpus case, four are accepted retrieval gaps, in which the
+evidence page or chunk is never retrieved. Five are properties of the system
+under test: one answer lists two of three required items, one copies the literal
+example of the citation instruction, and the three ambiguous cases abstain
+instead of asking for clarification, the prompt having no clarification rule.
 
 \subsection{RQ1 --- Adequacy by pipeline layer}
 \label{sec:rq1}
@@ -1342,7 +1279,9 @@ topically homogeneous corpus score above any floor that preserves the legitimate
 cases (Section~\ref{sec:instrumentation}), so removing the floor changes nothing
 for them. R4 is equivalent \emph{in this corpus} --- the corpus-dependent
 equivalence of Section~\ref{sec:equivalence}, observed --- rather than a gap in
-the suite.
+the suite. The catalogue of uncovered test requirements that the protocol
+envisaged therefore has a single entry, and the question shifts from which
+defects are missed to by how narrow a margin the rest are caught.
 
 \begin{table}[width=\linewidth,cols=4,pos=h]
 \caption{Kill rate per operator under O5 over the 20 evaluable cases, with
@@ -1381,17 +1320,31 @@ median operator is detected by 2.5 of the 20 evaluable cases, and only P2
 (0.450), C1 and R1 (0.400) exceed a third of the suite. Ten of the seventeen
 killed operators are detected by three cases or fewer and four of them by a
 single case, which makes the result as much about those particular questions as
-about the suite. The corpus layer shows the contrast best. C1 removes the
-primary document altogether, and eight cases notice where four were designed to.
-C2 replaces the same document with a superseded version --- the one defect in
-the catalogue that we have observed in production --- and a single case in
-twenty detects it, the only one that asks for a value on which the two versions
+about the suite.
+
+P4, the control, is one of those four. Raising the temperature to 0.8 changed
+the majority verdict of a single stable case, as the design of the evaluable set
+predicts (Section~\ref{sec:derivation}): almost all of the variance P4 adds is
+absorbed by taking the majority of five runs over cases the baseline passes
+stably. Because P4 injects no defect, its kill is not one the suite should be
+credited with. Without it, the suite kills 16 of 17 defect operators (0.941),
+the median defect is detected by 3 of 20 cases, and 9 of the 16 killed defects
+by three cases or fewer.
+
+The corpus layer shows the contrast best. C1 removes the primary document
+altogether, and eight cases notice where four were designed to. C2 replaces the
+same document with a superseded version --- the defect in the catalogue closest
+to an incident we observed in production --- and a single case in twenty
+detects it, the only one that asks for a value on which the two versions
 disagree.
 
 By layer, the mean kill rate is 0.225 for indexing, 0.200 for prompt, 0.163 for
 retrieval and 0.150 for both corpus and chunking (Kruskal--Wallis $H = 1.368$,
-$p = 0.850$; no pair survives Holm correction). \textbf{H1 is not supported}:
-corpus and indexing operators do not yield the most survivors. With at most four
+$p = 0.850$, $\eta^2_H \approx 0$; no pair survives Holm correction).
+\textbf{H1 is not supported}: corpus and indexing operators do not yield the
+most survivors. Without the control P4, the prompt layer has the highest mean
+kill rate (0.250; $H = 2.264$, $p = 0.687$), the direction H1 predicts, but the
+difference is far from significant. With at most four
 operators per layer the test has little power, so this is a null result, not
 evidence of equivalence between layers.
 
@@ -1443,9 +1396,12 @@ value and the judge accepts the same value in another form, or tolerates the
 omission of a secondary figure. The two encode different notions of
 ``correct'', and the notion is what a study must declare.
 
-Disagreement by case class is highest for traceability (0.222 of its pairs),
-then out of scope (0.167), distributed fact (0.148), direct fact (0.125),
-conditional filter (0.083) and, lowest, out of corpus (0.056). The magnitude
+Disagreement by case class --- the share of a class's pairs on which the four
+oracles do not all agree --- is highest for traceability (0.222), then out of
+scope (0.167), distributed fact (0.148), direct fact (0.125), conditional filter
+(0.083) and, lowest, out of corpus (0.056); the ambiguous class is absent,
+because its three cases are outside $\Sset_{O5}$ and hence in no pair evaluable
+under all four oracles. The magnitude
 predicted by H2 holds, and its location holds by half: disagreement peaks in
 traceability, but abstention is where the oracles agree most, because the fixed
 abstention phrase is a surface property that assertion, embedding and judge all
@@ -1458,10 +1414,10 @@ across oracles applied to identical executions, and the cheapest oracle is
 strictly dominated: an adequacy score for a RAG suite is not interpretable
 unless the oracle that produced it is named.
 
-\subsection{RQ3 --- Cost of rigour}
+\subsection{RQ3 --- Cost}
 \label{sec:rq3}
 
-At the registered level of rigour (L2), the campaign cost 33.9 hours of
+The campaign cost 33.9 hours of
 wall-clock time, 13.6 million tokens, 47,326 GPU-seconds and 1,079 Wh,
 measured per invocation through the GPU's own counters --- about 16
 GPU-seconds and 0.36 Wh per invocation of the assistant. Per killed mutant, it
@@ -1479,31 +1435,11 @@ kind the price of rigour is paid for re-execution, not for judgement, which
 argues for judging an existing log more thoroughly rather than a new one more
 cheaply.
 
-\todo{Completar com L1 e L3: o que um protocolo de execucao unica (L1) teria
-detectado sobre os mesmos mutantes, quanto a estimativa de estabilidade muda
-com 30 repeticoes (L3) sobre o subconjunto de 10 casos, e o custo por mutante
-morto em cada nivel. Entao escrever ``Answer to RQ3'' e avaliar H3. A figura
-F4 (dois paineis, deteccao e custo por nivel) ja sai de analyze.py --- e conta
-200 palavras.}
-\nota{Se L1/L3 nao forem computados ate a submissao, reescrever a RQ3 como
-custo por oraculo --- o que os dados sustentam --- e tirar ``each level of
-rigour'' da pergunta, do resumo e da Secao 6.6.}
-
-\subsection{Surviving mutants and coherence}
-\label{sec:coherenceresults}
-
-With a single survivor, the catalogue of uncovered test requirements that the
-protocol envisaged has one entry, and it is a corpus-dependent equivalence
-rather than a gap in coverage; the contribution shifts from which defects are
-missed to by how narrow a margin the rest are caught. The campaign produced 80
-kills --- pairs that fail under at least one oracle while inside that oracle's
-evaluable set --- each to be classified against the frozen codebook.
-\todo{Depois da classificacao: distribuicao dos codigos por operador; fracao de
-mortes coerentes por oraculo ($\MS^{\mathrm{coh}}_o$ e o swing coerente);
-proporcao do codigo residual; kappa intra-avaliador sobre os 30\%
-reclassificados as cegas. Texto: quais operadores matam pelo motivo errado, e se
-P4 --- o operador de controle, morto por um caso --- aparece como perda de
-estabilidade e nao como morte coerente.}
+\paragraph{Answer to RQ3.} The registered protocol cost 33.9 hours and 1.08 kWh
+on a laptop GPU, almost all of it spent re-executing the assistant; judging the
+log added at most 9\%. Per detected defect, the assertions, alone or in the
+conjunction, were the cheapest oracle and similarity the most expensive, because
+similarity kills the fewest mutants with the same executions.
 
 % =====================================================================
 \section{Discussion}
@@ -1568,7 +1504,8 @@ defect when its design never permitted detection.
 \label{sec:lessons}
 
 Three weeks of careful instrumentation, three green gates and 318 invocations
-passed before we noticed that the generation server was discarding the entire
+--- the 18 of the pilot and the 300 of an initial baseline --- passed before we
+noticed that the generation server was discarding the entire
 system prompt. Every oracle in the study judges the answer, and a fluent answer
 produced without the rules is indistinguishable from one produced by an
 assistant that received the rules and ignored them. The defect was a textbook
@@ -1578,14 +1515,10 @@ distinguished the two explanations; the same undeclared default later explained
 why the metric bundle could not be computed (Section~\ref{sec:o3}). We suggest
 declaring the context window of the model server, and checking with a sentinel
 that the prompt arrives, as standing practice for studies of LLM-based systems.
-
-The general form of the lesson recurred at every stage. An assertion that fails
-on its own reference removes its case silently. A fidelity probe that cannot fail
-reports success. A reference answer carrying a justification that the drafting
-model appended penalises a correct answer. A relevance floor chosen purely by
-maximising $F_1$ lands 0.002 below the weakest legitimate case. Each instrument
-produced plausible output while wrong, and only checking it against the
-unmutated system before measuring anything exposed it.
+The lesson recurred at every stage
+(Sections~\ref{sec:context}--\ref{sec:oracles}): each instrument produced
+plausible output while wrong, and only checking it against the unmutated system
+before measuring anything exposed it.
 
 % =====================================================================
 \section{Threats to Validity}
@@ -1607,11 +1540,14 @@ the achievable separation, which makes the observed failure to separate a
 stronger result. The references of the corpus-dependent cases were drafted by
 the generator and reduced to the literal facts of the source; any phrasing they
 still share with the system's answers would raise O1's similarity on baseline
-and mutants alike, and could add to its leniency. One source sentence also
-turned out to be truncated by a figure caption in the normalised corpus.
-Finally, each operator instantiates a documented failure point and two replay an
-observed incident, but the catalogue is not a sample from a population of real
-faults.
+and mutants alike, and could add to its leniency. The suite was written by the
+authors, who also designed the operators, and every operator has cases designed
+to kill it (Table~\ref{tab:operators}). It is therefore not a sample of the
+suites practitioners write, and a suite written without the catalogue in hand
+would plausibly detect less. That the detection margins are narrow even so makes
+the RQ1 finding conservative. Finally, each operator instantiates a documented
+failure point and two replay an observed incident, but the catalogue is not a
+sample from a population of real faults.
 
 \subsection{Internal validity}
 \label{sec:threatsinternal}
@@ -1632,10 +1568,13 @@ runs were retried, a mutant that provokes exhaustion is given a second chance to
 answer, so the procedure, if anything, biases against detecting it. The judge
 and the paraphraser belong to families other than the generator's, against
 self-preference~\citep{panickssery2024llm} and circularity, but they are the same
-model as each other, a residual risk we declare. The class of cases requiring
-abstention presupposes a baseline that abstains; where it does not, the operator
-that removes abstention cannot be observed, and the evaluable set excludes such
-cases at the price of fewer cases for that operator. Finally, fidelity
+model as each other, a residual risk we declare. The judge's five votes, at
+temperature 0, are not independent samples either (Section~\ref{sec:o4}). A
+class of cases presupposes a baseline that exhibits the behaviour it tests. The
+three ambiguous cases test a request for clarification that the assistant's
+prompt never asks for; all three fail on the baseline under the assertions and
+leave $\Sset_{O5}$, so under the primary oracle no operator is observed through
+that class. Finally, fidelity
 establishes the intended change at the intended point, not the intended causal
 path; E1 is the demonstrated case (Section~\ref{sec:rq1}).
 
@@ -1672,9 +1611,7 @@ without randomising, so the measured instability is a lower bound on the
 instability a deployment would see across sessions. Multiple comparisons use
 Holm correction, fixed before collection. The scores are raw, and prior work
 found a substantial gap between raw and coherent scores~\citep{braga2026mutation},
-so they should be read as upper bounds. The classification of causes is made by
-a single researcher, mitigated by the blind intra-rater re-classification; the
-absence of inter-rater agreement remains a limitation.
+so they should be read as upper bounds.
 
 % =====================================================================
 \section{Conclusion and Future Work}
@@ -1689,18 +1626,20 @@ protocol that separates injected defects from the instability of the system
 under test.
 
 The suite detects almost every defect, narrowly: a median of 2.5 cases out of
-20, with the one defect we have observed in production caught by a single
-question, so adequacy is better described by that margin than by a mutation
+20, with a stale-document defect, of the kind we observed in production, caught
+by a single question, so adequacy is better described by that margin than by a mutation
 score. Reported adequacy varies by 22.2 points with the oracle; the cheapest
 oracle is strictly dominated by a handful of assertions, and a widely used
 faithfulness implementation is blind by definition to fabrication about an
 absent topic. And rigour is paid for in re-execution rather than judgement.
 
-Three directions follow. The first is replication in a deployed industrial
+Four directions follow. The first is replication in a deployed industrial
 assistant, where the corpus is normative and the questions come from users; our
 own prior system is the natural candidate~\citep{oliveira2026sast}. The second is
-a corpus adequacy criterion to accompany the catalogue. The third is the oracle
-problem itself: if reference-based evaluation disagrees with itself by twenty
+a corpus adequacy criterion to accompany the catalogue. The third is attributing
+the kills: applying the frozen codebook to the 80 kills of the campaign, with an
+independent rater, would turn the raw scores reported here into coherent ones.
+The fourth is the oracle problem itself: if reference-based evaluation disagrees with itself by twenty
 points across instruments in two independent tasks, the open question is not
 which oracle to adopt but what a RAG correctness claim can mean without one.
 
@@ -1709,8 +1648,9 @@ which oracle to adopt but what a RAG correctness claim can mean without one.
 
 During the preparation of this work the authors used Claude Code (Anthropic) to
 implement the mutation harness and the analysis scripts under the authors'
-specification and review, to draft the execution log of the study from which
-parts of Sections~\ref{sec:context}--\ref{sec:design} were written, and to
+specification and review, to draft the study's working notes --- a record of
+decisions and deviations --- from which parts of
+Sections~\ref{sec:context}--\ref{sec:design} were written, and to
 assist with the wording of this manuscript. Two local open-weight models were
 used as research instruments, not as writing aids: \code{gemma3:4b} produced
 candidate paraphrases for the calibration set (Section~\ref{sec:calibration}),
@@ -1718,8 +1658,6 @@ and \code{qwen3:8b} drafted candidate reference answers
 (Section~\ref{sec:suite}). The authors executed every campaign, verified every
 reported number against the raw logs, reviewed and edited all generated code and
 text, and take full responsibility for the content of the publication.
-\nota{Alinhar a redacao com a politica da Elsevier vigente na submissao e com a
-declaracao usada em outros artigos do grupo.}
 
 \printcredits
 
@@ -1739,12 +1677,9 @@ National Council for Scientific and Technological Development (CNPq), grant
 
 The replication package --- the system under test, the corpus manifest with
 content hashes and reconstruction script, the test suite and its reference
-answers, the 18 mutation operators with their fidelity checks, the calibration
-pairs and their review, the raw execution logs, the verdicts and the analysis
+answers, the 18 mutation operators with their fidelity checks, the frozen codebook of
+causes, the calibration pairs and their review, the raw execution logs, the verdicts and the analysis
 scripts --- is available at \todo{DOI Zenodo} under the Apache-2.0 license.
-\nota{Se a licenca dos PDFs do corpus nao for resolvida, o pacote publica o
-manifesto com hashes e o script que reconstroi o corpus a partir dos originais,
-nao os PDFs.}
 
 \section*{Acknowledgements}
 

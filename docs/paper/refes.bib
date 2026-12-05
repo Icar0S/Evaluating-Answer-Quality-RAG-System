@@ -8,9 +8,10 @@
 %  nao usar no texto.
 % =====================================================================
 
-% [CONFIRM] Assistentes inteligentes de modelagem + LLM. E a entrada
+% [CONFIRM-DOI] Assistentes inteligentes de modelagem + LLM. E a entrada
 % mais proxima do escopo do EQUISA publicada no proprio IST.
-% Usar na Secao 2.4.
+% Usar na Secao 2.4. DOI pelo padrao da revista (artigo 107806), sugerido
+% pela revisao de 03/12/2026; nao resolvido online -- confirmar.
 @article{muttillo2025modeling,
   author  = {Muttillo, Vittoriano and Di Sipio, Claudio and
              Rubei, Riccardo and Berardinelli, Luca},
@@ -22,12 +23,14 @@
   pages   = {107806},
   year    = {2025},
   issn    = {0950-5849},
-  doi     = {TODO}
+  doi     = {10.1016/j.infsof.2025.107806}
 }
 
-% [CONFIRM] Deteccao precoce de vies a partir de sintomas no dataset.
+% [CONFIRM-DOI] Deteccao precoce de vies a partir de sintomas no dataset.
 % Util na Secao 2.4 pelo paralelo metodologico: propriedade do dado
 % que so aparece quando voce a procura. Cite SO se usar o paralelo.
+% DOI pelo padrao da revista (artigo 107905), sugerido pela revisao de
+% 03/12/2026; nao resolvido online -- confirmar.
 @article{daloisio2025bias,
   author  = {d'Aloisio, Giordano and Di Sipio, Claudio and
              Di Marco, Antinisca and Di Ruscio, Davide},
@@ -38,7 +41,7 @@
   pages   = {107905},
   year    = {2025},
   issn    = {0950-5849},
-  doi     = {TODO}
+  doi     = {10.1016/j.infsof.2025.107905}
 }
 
 % [OK] LLM aplicado a priorizacao de artefatos de teste, no IST.
@@ -55,25 +58,28 @@
   doi     = {10.1016/j.infsof.2024.107629}
 }
 
-% [OK-DOI / TODO-autores] Capacidade de LLMs em entender semantica de
-% codigo. Util na Secao 2.2: LLM e bom em superficie e fraco em
-% semantica -- o mesmo padrao que o nosso achado do oraculo de cosseno.
+% [OK-autores-DOI / volume a conferir] Capacidade de LLMs em entender
+% semantica de codigo. Util na Secao 2.2: LLM e bom em superficie e fraco
+% em semantica -- o mesmo padrao que o nosso achado do oraculo de cosseno.
+% Volume ainda nao conferido na pagina do artigo. Sem volume, o
+% cas-model2-names cola o numero do artigo ao DOI ("..., 107780doi:"), entao
+% o numero do artigo (107780) fica so no DOI. Quando conferir o volume,
+% acrescente volume = {...} e pages = {107780}.
 @article{infsof2025codesemantics,
-  author  = {TODO},
+  author  = {Nguyen, Thu-Trang and Vu, Thanh Trong and Vo, Hieu Dinh and
+             Nguyen, Son},
   title   = {An empirical study on capability of Large Language Models
              in understanding code semantics},
   journal = {Inf. Softw. Technol.},
-  volume  = {TODO},
-  pages   = {107780},
   year    = {2025},
   issn    = {0950-5849},
   doi     = {10.1016/j.infsof.2025.107780}
 }
 
-% [OK-DOI / TODO-autores] LLM em engenharia de requisitos: corretude,
-% justica e confiabilidade dos artefatos gerados. Secao 2.4.
+% [OK] LLM em engenharia de requisitos: corretude, justica e
+% confiabilidade dos artefatos gerados. Secao 2.4.
 @article{infsof2025reroadmap,
-  author  = {TODO},
+  author  = {Ferrari, Alessio and Spoletini, Paola},
   title   = {Formal requirements engineering and large language
              models: A two-way roadmap},
   journal = {Inf. Softw. Technol.},
@@ -118,23 +124,21 @@
 %  em primeira pessoa ("in our earlier work") e permitida e esperada.
 % =====================================================================
 
-% [CONFIRM] Versao preliminar deste trabalho. CITADA NA INTRODUCAO.
-% Autoria conforme JEMS #26881 (a submissao aceita).
-% CONFIRMAR com o Ismayle antes de submeter.
+% [OK-autores] Versao preliminar deste trabalho. CITADA NA INTRODUCAO.
+% Quatro autores, como no artigo publicado (revisao de 03/12/2026); o
+% artigo traz o "ACM Reference Format". Paginas e DOI quando sairem.
 @inproceedings{oliveira2026sast,
-  author    = {de Oliveira, {\'I}caro Santos and
-               de Oliveira, Felipe Rodrigues and
+  author    = {de Oliveira, {\'I}caro S. and
+               {Rodrigues de Oliveira}, F. F. and
+               Maia, Paulo Henrique Mendes and
                Santos, Ismayle S.},
   title     = {Relato de Experi{\^e}ncia: Arquitetura de Testes e
                Valida{\c c}{\~a}o Sem{\^a}ntica para um Sistema {RAG}
                no Setor P{\'u}blico},
-  booktitle = {Anais do Simp{\'o}sio Brasileiro de Testes de Software
-               Sistem{\'a}tico e Automatizado (SAST)},
-  publisher = {Sociedade Brasileira de Computa{\c c}{\~a}o},
-  address   = {Porto Alegre, RS, Brasil},
-  year      = {2026},
-  pages     = {TODO},
-  doi       = {TODO}
+  booktitle = {Proc. 11th Brazilian Symposium on Systematic and
+               Automated Software Testing (SAST)},
+  publisher = {ACM},
+  year      = {2026}
 }
 
 % [OK] RSL que fundamenta a linha de pesquisa. SBQS 2024, p. 22-31.
@@ -152,8 +156,7 @@
   publisher = {Sociedade Brasileira de Computa{\c c}{\~a}o},
   address   = {Porto Alegre, RS, Brasil},
   year      = {2024},
-  pages     = {22--31},
-  doi       = {TODO}
+  pages     = {22--31}
 }
 
 % [OK] Relato industrial de processo de testes em plataforma Big Data
@@ -253,10 +256,9 @@
   pages     = {9459--9474}
 }
 
-% [OK-paginas / TODO-DOI] Os sete pontos de falha. CITADO NA INTRODUCAO
-% e base do catalogo da Secao 4. Paginas 194--199 conferidas no dblp
-% (CAIN 2024). O DOI oficial (ACM/IEEE) nao foi confirmado: confira na
-% ACM DL ou no IEEE Xplore (documento 10556182) antes de submeter.
+% [OK] Os sete pontos de falha. CITADO NA INTRODUCAO e base do catalogo
+% da Secao 4. Paginas 194--199 conferidas no dblp (CAIN 2024); DOI da ACM
+% conforme a revisao de 03/12/2026.
 @inproceedings{barnett2024seven,
   author    = {Barnett, Scott and Kurniawan, Stefanus and
                Thudumu, Srikanth and Brannelly, Zach and
@@ -267,12 +269,11 @@
                Software Engineering for AI (CAIN)},
   year      = {2024},
   pages     = {194--199},
-  doi       = {TODO}
+  doi       = {10.1145/3644815.3644945}
 }
 
-% [OK-autores-DOI / TODO-volume] Taxonomia facetada do problema do
-% oraculo. Base da Secao 2.2. Autores e DOI preenchidos; volume, numero
-% e paginas quando sair a edicao.
+% [OK-autores-DOI] Taxonomia facetada do problema do oraculo. Base da
+% Secao 2.2. Volume, numero e paginas entram quando sair a edicao.
 @article{dobslaw2026challenges,
   author  = {Dobslaw, Felix and Feldt, Robert and Yoon, Juyeon and
              Yoo, Shin},
@@ -280,9 +281,6 @@
              A Faceted Taxonomy},
   journal = {ACM Trans. Softw. Eng. Methodol.},
   year    = {2026},
-  volume  = {TODO},
-  number  = {TODO},
-  pages   = {TODO},
   doi     = {10.1145/3806396}
 }
 
@@ -315,7 +313,8 @@
   doi       = {10.18653/v1/2024.eacl-demo.16}
 }
 
-% [OK] LLM-as-a-judge. Base do oraculo O4.
+% [OK] LLM-as-a-judge. Base do oraculo O4. Trilha de Datasets and
+% Benchmarks do NeurIPS 2023; paginas a conferir nos anais.
 @inproceedings{zheng2023judging,
   author    = {Zheng, Lianmin and Chiang, Wei-Lin and Sheng, Ying and
                Zhuang, Siyuan and Wu, Zhanghao and Zhuang, Yonghao and
@@ -324,7 +323,8 @@
                and Stoica, Ion},
   title     = {Judging {LLM}-as-a-Judge with {MT}-Bench and Chatbot
                Arena},
-  booktitle = {Advances in Neural Information Processing Systems},
+  booktitle = {Advances in Neural Information Processing Systems
+               (Datasets and Benchmarks Track)},
   volume    = {36},
   year      = {2023}
 }
@@ -377,7 +377,7 @@
   doi     = {10.1109/TSE.2010.62}
 }
 
-% [OK-autores / TODO-paginas] VIZINHO MAIS PROXIMO. Mutacao sobre
+% [OK-autores; SAST 2026, ACM; paginas e DOI quando sairem] VIZINHO MAIS PROXIMO. Mutacao sobre
 % system prompt; escore bruto 0,86 -> ajustado 0,38 pela analise de
 % coerencia. CITADO NA INTRODUCAO e central na Secao 2.3.
 @inproceedings{braga2026mutation,
@@ -385,16 +385,13 @@
   title     = {Teste de Muta{\c c}{\~a}o em System Prompts para
                Avalia{\c c}{\~a}o de Conjuntos de Testes de Chatbots
                Baseados em {LLMs}},
-  booktitle = {Anais do Simp{\'o}sio Brasileiro de Testes de Software
-               Sistem{\'a}tico e Automatizado (SAST)},
-  publisher = {Sociedade Brasileira de Computa{\c c}{\~a}o},
-  address   = {Porto Alegre, RS, Brasil},
-  year      = {2026},
-  pages     = {TODO},
-  doi       = {TODO}
+  booktitle = {Proc. 11th Brazilian Symposium on Systematic and
+               Automated Software Testing (SAST)},
+  publisher = {ACM},
+  year      = {2026}
 }
 
-% [OK-autores / TODO-paginas] VIZINHO. Mutacao para avaliar testes
+% [OK-autores; SBES 2026; editora a conferir] VIZINHO. Mutacao para avaliar testes
 % unitarios gerados por LLM; 5 execucoes, diagnostico de sobreviventes.
 % CITADO NA INTRODUCAO.
 @inproceedings{cabral2026prompt,
@@ -407,25 +404,20 @@
                Software (SBES)},
   publisher = {Sociedade Brasileira de Computa{\c c}{\~a}o},
   address   = {Porto Alegre, RS, Brasil},
-  year      = {2026},
-  pages     = {TODO},
-  doi       = {TODO}
+  year      = {2026}
 }
 
-% [OK-autor / TODO-paginas] VIZINHO. Teste metamorfico sobre o Trigger
+% [OK-autor; SAST 2026, ACM] VIZINHO. Teste metamorfico sobre o Trigger
 % de agentes; MR0 como desconto de flakiness. Origem conceitual da
 % nossa regra do conjunto avaliavel. CITADO NA INTRODUCAO.
 @inproceedings{amorim2026trigger,
   author    = {de Amorim, Wyllgner Fran{\c c}a},
   title     = {When the Trigger Fails: Metamorphic Testing of
                Tool-Calling {AI} Agents},
-  booktitle = {Anais do Simp{\'o}sio Brasileiro de Testes de Software
-               Sistem{\'a}tico e Automatizado (SAST)},
-  publisher = {Sociedade Brasileira de Computa{\c c}{\~a}o},
-  address   = {Porto Alegre, RS, Brasil},
-  year      = {2026},
-  pages     = {TODO},
-  doi       = {TODO}
+  booktitle = {Proc. 11th Brazilian Symposium on Systematic and
+               Automated Software Testing (SAST)},
+  publisher = {ACM},
+  year      = {2026}
 }
 
 
@@ -433,7 +425,7 @@
 %  5. VIES DE AVALIADOR E AVALIACAO DE ASSISTENTES
 % =====================================================================
 
-% [OK-autores / TODO-paginas] O paralelo mais forte do nosso achado do
+% [OK-autores; SBES 2026; editora a conferir] O paralelo mais forte do nosso achado do
 % oraculo: mesmos artefatos, validadores diferentes, oscilacao de 20
 % pontos. CITADO NA INTRODUCAO.
 @inproceedings{bonfim2026evaluator,
@@ -444,12 +436,10 @@
                Software (SBES)},
   publisher = {Sociedade Brasileira de Computa{\c c}{\~a}o},
   address   = {Porto Alegre, RS, Brasil},
-  year      = {2026},
-  pages     = {TODO},
-  doi       = {TODO}
+  year      = {2026}
 }
 
-% [OK-autores / TODO-paginas] Resultado delimitador com custo como
+% [OK-autores; SBES 2026; editora a conferir] Resultado delimitador com custo como
 % resultado de primeira classe. Modelo para a nossa RQ3 e util na
 % Secao 8.
 @inproceedings{lima2026limits,
@@ -464,12 +454,10 @@
                Software (SBES)},
   publisher = {Sociedade Brasileira de Computa{\c c}{\~a}o},
   address   = {Porto Alegre, RS, Brasil},
-  year      = {2026},
-  pages     = {TODO},
-  doi       = {TODO}
+  year      = {2026}
 }
 
-% [OK-autores / TODO-paginas] RAG nao generaliza de snippet para
+% [OK-autores; SBES 2026; editora a conferir] RAG nao generaliza de snippet para
 % repositorio; custo degrada. Util na Secao 8 pelo paralelo: ganho
 % medido em ambiente controlado nao transfere.
 @inproceedings{vergilio2026rag,
@@ -482,12 +470,10 @@
                Software (SBES)},
   publisher = {Sociedade Brasileira de Computa{\c c}{\~a}o},
   address   = {Porto Alegre, RS, Brasil},
-  year      = {2026},
-  pages     = {TODO},
-  doi       = {TODO}
+  year      = {2026}
 }
 
-% [OK-autores / TODO-paginas] Benchmark de estrategias de provisao de
+% [OK-autores; SBES 2026; editora a conferir] Benchmark de estrategias de provisao de
 % contexto, com token/latencia/custo por trial. Referencia direta para
 % a RQ3.
 @inproceedings{vasconcelos2026llmcontextbench,
@@ -498,12 +484,10 @@
                Software (SBES)},
   publisher = {Sociedade Brasileira de Computa{\c c}{\~a}o},
   address   = {Porto Alegre, RS, Brasil},
-  year      = {2026},
-  pages     = {TODO},
-  doi       = {TODO}
+  year      = {2026}
 }
 
-% [OK-autores / TODO-paginas] RAG encontrou 7 cenarios onde humanos
+% [OK-autores; SAST 2026, ACM] RAG encontrou 7 cenarios onde humanos
 % encontraram 48 no mesmo fluxo; conhecimento tacito como limite real.
 % Excelente para a Secao 8 (o que RAG nao consegue).
 @inproceedings{franca2026genai,
@@ -515,13 +499,10 @@
   title     = {Utilizando a {IA} Generativa para Apoiar a
                Especifica{\c c}{\~a}o de Casos de Teste Funcionais em
                um Sistema de Software do Setor P{\'u}blico},
-  booktitle = {Anais do Simp{\'o}sio Brasileiro de Testes de Software
-               Sistem{\'a}tico e Automatizado (SAST)},
-  publisher = {Sociedade Brasileira de Computa{\c c}{\~a}o},
-  address   = {Porto Alegre, RS, Brasil},
-  year      = {2026},
-  pages     = {TODO},
-  doi       = {TODO}
+  booktitle = {Proc. 11th Brazilian Symposium on Systematic and
+               Automated Software Testing (SAST)},
+  publisher = {ACM},
+  year      = {2026}
 }
 
 
@@ -566,6 +547,73 @@
   pages   = {256--266},
   year    = {1950},
   doi     = {10.1093/biomet/37.3-4.256}
+}
+
+% Os cinco testes abaixo entraram com a revisao de 03/12/2026 ("citar todos
+% ou nenhum"). Volume e paginas conforme a revisao; os DOIs sao os
+% conhecidos para estes classicos, mas nao foram resolvidos online aqui
+% (doi.org bloqueado) -- conferir antes da versao final.
+
+% [CONFIRM-DOI] Intervalo de Wilson (todas as proporcoes).
+@article{wilson1927probable,
+  author  = {Wilson, Edwin B.},
+  title   = {Probable inference, the law of succession, and statistical
+             inference},
+  journal = {J. Am. Stat. Assoc.},
+  volume  = {22},
+  number  = {158},
+  pages   = {209--212},
+  year    = {1927},
+  doi     = {10.1080/01621459.1927.10502953}
+}
+
+% [CONFIRM-DOI] Kruskal--Wallis (RQ1, comparacao entre camadas).
+@article{kruskal1952use,
+  author  = {Kruskal, William H. and Wallis, W. Allen},
+  title   = {Use of ranks in one-criterion variance analysis},
+  journal = {J. Am. Stat. Assoc.},
+  volume  = {47},
+  number  = {260},
+  pages   = {583--621},
+  year    = {1952},
+  doi     = {10.1080/01621459.1952.10483441}
+}
+
+% [CONFIRM-DOI] Teste de Dunn (RQ1, post hoc).
+@article{dunn1964multiple,
+  author  = {Dunn, Olive Jean},
+  title   = {Multiple comparisons using rank sums},
+  journal = {Technometrics},
+  volume  = {6},
+  number  = {3},
+  pages   = {241--252},
+  year    = {1964},
+  doi     = {10.1080/00401706.1964.10490181}
+}
+
+% [CONFIRM-DOI] McNemar (RQ2, pares de oraculos).
+@article{mcnemar1947note,
+  author  = {McNemar, Quinn},
+  title   = {Note on the sampling error of the difference between
+             correlated proportions or percentages},
+  journal = {Psychometrika},
+  volume  = {12},
+  number  = {2},
+  pages   = {153--157},
+  year    = {1947},
+  doi     = {10.1007/BF02295996}
+}
+
+% [CONFIRM-DOI] Kappa de Fleiss (RQ2, concordancia entre os quatro oraculos).
+@article{fleiss1971measuring,
+  author  = {Fleiss, Joseph L.},
+  title   = {Measuring nominal scale agreement among many raters},
+  journal = {Psychol. Bull.},
+  volume  = {76},
+  number  = {5},
+  pages   = {378--382},
+  year    = {1971},
+  doi     = {10.1037/h0031619}
 }
 
 % ---------------------------------------------------------------------
